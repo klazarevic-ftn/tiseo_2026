@@ -14,7 +14,9 @@ const apiOrigins = [
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const url = new URL(request.url, window.location.origin);
 
-  if (!apiOrigins.includes(url.origin)) {
+  const isLocalApi = url.origin === window.location.origin && url.pathname.startsWith('/api/');
+
+  if (!isLocalApi && !apiOrigins.includes(url.origin)) {
     return next(request);
   }
 

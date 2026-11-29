@@ -1,1 +1,53 @@
 <h1>Finansijska kartica</h1>
+
+@if (isAdmin) {
+  <app-student-search (studentSelected)="load($event?.id ?? null)" />
+} @else if (students().length > 1) {
+  <label for="finance-student">Broj indeksa</label>
+  <select id="finance-student" #student (change)="load(+student.value)">
+    @for (record of students(); track record.id) {
+      <option [value]="record.id">{{ record.index }}</option>
+    }
+  </select>
+}
+
+@if (history(); as data) {
+  <p><strong>Ukupno uplaćeno:</strong> {{ totalPaid() | number:'1.2-2' }} RSD</p>
+  <p><strong>Ukupno potrošeno:</strong> {{ totalSpent() | number:'1.2-2' }} RSD</p>
+  <p><strong>Raspoloživa sredstva:</strong> {{ data.balance | number:'1.2-2' }} RSD</p>
+
+  <p-selectbutton
+    [options]="options"
+    [ngModel]="filter()"
+    (ngModelChange)="filter.set($event)"
+    [allowEmpty]="false"
+    aria-label="Vrsta prometa"
+  />
+
+  <p-table [value]="rows()" [showGridlines]="true"
+           sortField="date" [sortOrder]="-1">
+    <ng-template #header>
+      <tr>
+        <th pSortableColumn="date">Datum <p-sort-icon field="date" /></th>
+        <th pSortableColumn="type">Vrsta <p-sort-icon field="type" /></th>
+        <th pSortableColumn="description">Opis <p-sort-icon field="description" /></th>
+        <th pSortableColumn="amount">Iznos <p-sort-icon field="amount" /></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-entry>
+      <tr>
+        <td>{{ entry.date | date:'dd.MM.yyyy. HH:mm' }}</td>
+        <td>{{ entry.type }}</td>
+        <td>{{ entry.description }}</td>
+        <td>{{ entry.amount | number:'1.2-2' }} RSD</td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr><td colspan="4">Nema stavki za prikaz.</td></tr>
+    </ng-template>
+  </p-table>
+} @else {
+  <p>{{ status() }}</p>
+}

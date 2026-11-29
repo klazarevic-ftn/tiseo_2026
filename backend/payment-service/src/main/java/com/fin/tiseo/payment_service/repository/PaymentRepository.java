@@ -8,13 +8,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Override
-    @EntityGraph(attributePaths = {"transaction", "transaction.studentAccount"})
+    @EntityGraph(attributePaths = {"studentAccount", "transaction", "transaction.studentAccount"})
     List<Payment> findAll();
 
     @Override
-    @EntityGraph(attributePaths = {"transaction", "transaction.studentAccount"})
+    @EntityGraph(attributePaths = {"studentAccount", "transaction", "transaction.studentAccount"})
     Optional<Payment> findById(Long id);
 
-    @EntityGraph(attributePaths = {"transaction", "transaction.studentAccount"})
-    List<Payment> findByStudentId(Long id);
+    @EntityGraph(attributePaths = {"studentAccount", "transaction", "transaction.studentAccount"})
+    List<Payment> findByStudentAccount_StudentId(Long studentId);
 }

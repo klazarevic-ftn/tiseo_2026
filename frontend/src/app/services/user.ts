@@ -36,7 +36,7 @@ export class User {
 
   getMyProfile(): Observable<UserProfile> {
     return this.http.get<UserProfile>(
-      'http://localhost:8081/api/users/me'
+      '/api/users/me'
     );
   }
 }

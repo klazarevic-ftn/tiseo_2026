@@ -11,7 +11,7 @@ export interface DocumentDetails {
 @Service()
 export class DocumentService {
   private http = inject(HttpClient);
-  private url = 'http://localhost:8086/api/documents';
+  private url = '/api/documents';
 
   findAll(userId?: number): Observable<DocumentDetails[]> {
     if (userId !== undefined) {

@@ -7,6 +7,17 @@
 
   @for (student of data.students; track student.id) {
     <p><strong>Broj indeksa:</strong> {{ student.index }}</p>
+    @let balance = balances()[student.id];
+    <p>
+      <strong>Raspoloživa sredstva:</strong>
+      @if (balance === undefined) {
+        Učitavanje…
+      } @else if (balance === null) {
+        Stanje nije dostupno.
+      } @else {
+        {{ balance }} RSD
+      }
+    </p>
   }
 } @else if (error()) {
   <p>{{ error() }}</p>

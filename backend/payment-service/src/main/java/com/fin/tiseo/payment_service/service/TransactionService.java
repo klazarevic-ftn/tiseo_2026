@@ -27,30 +27,30 @@ public class TransactionService {
 
     public Transaction findById(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transakcija nije pronađena."));
     }
 
     @Transactional
     public Transaction create(Transaction request) {
         if (request.getId() != null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A new transaction must not have an ID");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nova transakcija ne sme imati ID.");
         }
         BigDecimal amount = request.getAmount();
         if (amount == null || amount.signum() >= 0 || amount.scale() > 2 || amount.precision() - amount.scale() > 17) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Spending must have a negative amount with at most two decimals; record incoming funds as a payment");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Iznos troška mora biti negativan i imati najviše dve decimale. Priliv sredstava evidentirajte kao uplatu.");
         }
         if (request.getPurpose() == null || request.getPurpose().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A transaction purpose is required");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unesite svrhu transakcije.");
         }
         if (request.getStudentAccount() == null || request.getStudentAccount().getId() == null
                 || request.getStudentAccount().getId() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A student account ID is required");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Potreban je ID računa studenta.");
         }
         StudentAccount account = accountRepository.findByIdForUpdate(request.getStudentAccount().getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Student account not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Račun studenta nije pronađen."));
         BigDecimal balance = account.getBalance().add(amount);
         if (balance.signum() < 0) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Insufficient funds");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Nema dovoljno sredstava na računu.");
         }
         Transaction transaction = new Transaction();
         transaction.setStudentAccount(account);

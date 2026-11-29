@@ -24,19 +24,19 @@ public class StudentAccountService {
 
     public StudentAccount findById(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Student account not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Račun studenta nije pronađen."));
     }
 
     @Transactional
     public StudentAccount create(StudentAccount request) {
         if (request.getId() != null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A new account must not have an ID");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Novi račun ne sme imati ID.");
         }
         if (request.getStudentId() == null || request.getStudentId() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A student ID is required");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Potreban je ID studenta.");
         }
         if (repository.findByStudentId(request.getStudentId()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This student already has an account");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ovaj student već ima račun.");
         }
         StudentAccount account = new StudentAccount();
         account.setStudentId(request.getStudentId());
@@ -44,7 +44,7 @@ public class StudentAccountService {
         try {
             return repository.saveAndFlush(account);
         } catch (DataIntegrityViolationException exception) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This student already has an account", exception);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ovaj student već ima račun.", exception);
         }
     }
 }

@@ -1,15 +1,8 @@
 package com.fin.tiseo.payment_service.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import jakarta.validation.constraints.DecimalMin;
@@ -41,12 +34,11 @@ public class Payment {
     @Column(nullable = false)
     private OffsetDateTime receivedAt;
 
-    @Column(nullable = false)
-    @NotNull
-    @Positive
-    private Long studentId;
-
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "transaction_id", nullable = false, unique = true)
     private Transaction transaction;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "student_account_id", nullable = false)
+    private StudentAccount studentAccount;
 }

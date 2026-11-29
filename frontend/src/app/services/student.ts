@@ -15,7 +15,7 @@ export class StudentService {
 
   search(search: string): Observable<StudentDetails[]> {
     return this.http.get<StudentDetails[]>(
-      'http://localhost:8081/api/students/search',
+      '/api/students/search',
       {
         params: { search }
       }
