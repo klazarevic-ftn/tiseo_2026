@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { MenuItem } from 'primeng/api';
@@ -7,7 +7,7 @@ import { keycloak } from './keycloak';
 import { User, type UserProfile } from './services/user';
 
 @Component({
-  imports: [RouterLink, RouterOutlet, ButtonModule, MenuModule],
+  imports: [RouterOutlet, ButtonModule, MenuModule],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

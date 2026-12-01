@@ -7,6 +7,19 @@
 
   @for (student of data.students; track student.id) {
     <p><strong>Broj indeksa:</strong> {{ student.index }}</p>
+
+    @if (enrollmentError()) {
+      <p><strong>Studijski program:</strong> Podaci o upisu nisu dostupni.</p>
+    } @else if (enrollments() === null) {
+      <p><strong>Studijski program:</strong> Učitavanje…</p>
+    } @else {
+      @for (enrollment of enrollmentsFor(student.id); track enrollment.id) {
+        <p><strong>Studijski program:</strong> {{ enrollment.studyProgram.name }}</p>
+      } @empty {
+        <p><strong>Studijski program:</strong> Nema evidentiranog upisa.</p>
+      }
+    }
+
     @let balance = balances()[student.id];
     <p>
       <strong>Raspoloživa sredstva:</strong>
@@ -15,7 +28,7 @@
       } @else if (balance === null) {
         Stanje nije dostupno.
       } @else {
-        {{ balance }} RSD
+        {{ balance | number:'1.2-2':'en-US' }} RSD
       }
     </p>
   }

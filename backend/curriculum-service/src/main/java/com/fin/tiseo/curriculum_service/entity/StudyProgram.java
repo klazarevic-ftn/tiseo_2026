@@ -24,6 +24,10 @@ public class StudyProgram {
     @Size(max = 255)
     private String name;
 
+    @Column(nullable = false, columnDefinition = "text")
+    @NotBlank
+    private String description;
+
     @Column(nullable = false)
     @NotNull
     @Positive

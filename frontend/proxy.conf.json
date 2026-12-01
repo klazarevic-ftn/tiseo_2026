@@ -1,6 +1,7 @@
 {
   "/api/users/**": { "target": "http://127.0.0.1:8081" },
   "/api/students/**": { "target": "http://127.0.0.1:8081" },
+  "/api/enrollments/**": { "target": "http://127.0.0.1:8082" },
   "/api/student-accounts/**": { "target": "http://127.0.0.1:8085" },
   "/api/payments/**": { "target": "http://127.0.0.1:8085" },
   "/api/transactions/**": { "target": "http://127.0.0.1:8085" },
