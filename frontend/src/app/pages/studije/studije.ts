@@ -2,6 +2,7 @@ import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import type { Subscription } from 'rxjs';
+import studyProgramOptions from './study-program-options.json';
 import { Modal } from '../../components/modal/modal';
 import { keycloak } from '../../keycloak';
 import {
@@ -34,6 +35,9 @@ export class Studije implements OnInit, OnDestroy {
   form = signal<'program' | 'subject'>('program');
   editingId: number | null = null;
   programDraft: StudyProgramRequest = this.emptyProgram();
+  programOptions = studyProgramOptions;
+  programTypes = Object.keys(studyProgramOptions) as StudyProgramRequest['type'][];
+  subjectProgramName = '';
   subjectDraft: SubjectRequest = this.emptySubject(0);
 
   ngOnInit(): void {
@@ -104,14 +108,30 @@ export class Studije implements OnInit, OnDestroy {
     this.openForm('subject');
   }
 
+  selectProgramType(type: StudyProgramRequest['type']): void {
+    this.programDraft.type = type;
+    this.programDraft.noOfSemesters = this.durations()[0].semesters;
+  }
+
+  durations() {
+    return this.programOptions[this.programDraft.type].durations;
+  }
+
+  selectedDuration() {
+    return this.durations().find((option) => option.semesters === this.programDraft.noOfSemesters);
+  }
+
   saveProgram(): void {
-    if (this.saving()) {
+    const duration = this.selectedDuration();
+    if (this.saving() || !duration) {
       return;
     }
 
     this.saving.set(true);
     this.formError.set('');
-    this.curriculum.saveProgram(this.programDraft, this.editingId).subscribe({
+
+    const request = { ...this.programDraft, totalECTS: duration.ects };
+    this.curriculum.saveProgram(request, this.editingId).subscribe({
       next: (program) => this.finishSave(program.id),
       error: () => this.saveFailed(),
     });

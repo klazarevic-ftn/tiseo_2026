@@ -1,0 +1,20 @@
+{
+  "BACHELOR": {
+    "label": "Osnovne",
+    "durations": [
+      { "semesters": 6, "ects": 180 },
+      { "semesters": 8, "ects": 240 }
+    ]
+  },
+  "MASTER": {
+    "label": "Master",
+    "durations": [
+      { "semesters": 2, "ects": 60 },
+      { "semesters": 4, "ects": 120 }
+    ]
+  },
+  "PHD": {
+    "label": "Doktorske",
+    "durations": [{ "semesters": 2, "ects": 60 }]
+  }
+}

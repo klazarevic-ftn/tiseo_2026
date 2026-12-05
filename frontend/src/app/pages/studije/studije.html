@@ -42,20 +42,38 @@
       <form #programForm="ngForm" (ngSubmit)="saveProgram()">
         <p><label>Naziv <input name="name" required maxlength="255" [(ngModel)]="programDraft.name"></label></p>
         <p><label>Opis <textarea name="description" required rows="4" [(ngModel)]="programDraft.description"></textarea></label></p>
-        <p>
-          <label>Vrsta studija
-            <select name="type" [(ngModel)]="programDraft.type">
-              <option value="BACHELOR">Osnovne</option>
-              <option value="MASTER">Master</option>
-              <option value="PHD">Doktorske</option>
-            </select>
-          </label>
-        </p>
-        <p><label>Broj semestara <input name="semesters" type="number" required min="1" [(ngModel)]="programDraft.noOfSemesters"></label></p>
-        <p><label>Broj studenata <input name="students" type="number" required min="0" [(ngModel)]="programDraft.noOfStudents"></label></p>
-        <p><label>Ukupno ESPB <input name="ects" type="number" required min="1" [(ngModel)]="programDraft.totalECTS"></label></p>
+        <fieldset>
+          <legend>Vrsta studija</legend>
+          @for (type of programTypes; track type) {
+            <label>
+              <input type="radio" name="type"
+                     [value]="type"
+                     [ngModel]="programDraft.type"
+                     (ngModelChange)="selectProgramType($event)">
+              {{ programOptions[type].label }}
+            </label>
+          }
+        </fieldset>
 
-        <button pButton type="submit" [disabled]="programForm.invalid || saving()">Sačuvaj</button>
+        <fieldset>
+          <legend>Trajanje studija</legend>
+          @for (option of durations(); track option.semesters) {
+            <label>
+              <input type="radio" name="semesters"
+                     [value]="option.semesters"
+                     [(ngModel)]="programDraft.noOfSemesters">
+              {{ option.semesters / 2 }} god. ({{ option.semesters }} semestara)
+            </label>
+          }
+        </fieldset>
+        <p><label>Broj studenata <input name="students" type="number" required min="0" [(ngModel)]="programDraft.noOfStudents"></label></p>
+        <p><strong>Ukupno ESPB:</strong> {{ selectedDuration()?.ects ?? '—' }}</p>
+        <button pButton type="submit"
+                [disabled]="programForm.invalid || saving() || !selectedDuration()">
+          Sačuvaj
+        </button>
+
+        <p><strong>Studijski program:</strong> {{ subjectProgramName }}</p>
       </form>
     } @else {
       <form #subjectForm="ngForm" (ngSubmit)="saveSubject()">
