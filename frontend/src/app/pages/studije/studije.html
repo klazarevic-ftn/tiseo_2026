@@ -1,0 +1,94 @@
+@if (isAdmin) {
+  <h1>Studijski programi i predmeti</h1>
+
+  <button pButton type="button" (click)="openProgram()">Dodaj program</button>
+
+  <ul>
+    @for (program of programs(); track program.id) {
+      <li>
+        <button type="button" (click)="selectProgram(program)">
+          {{ program.name }}
+        </button>
+        <button type="button" (click)="openProgram(program)">Izmeni</button>
+      </li>
+    }
+  </ul>
+
+  @if (selectedProgram(); as program) {
+    <h2>Predmeti — {{ program.name }}</h2>
+    <button pButton type="button" (click)="openSubject()">Dodaj predmet</button>
+
+    <ul>
+      @for (subject of subjects(); track subject.id) {
+        <li>
+          {{ subject.name }} ({{ subject.ects }} ESPB)
+          <button type="button" (click)="openSubject(subject)">Izmeni</button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (pageError()) {
+    <p>{{ pageError() }}</p>
+  }
+
+  <app-modal
+    [title]="(editingId === null ? 'Dodaj' : 'Izmeni') +
+      (form() === 'program' ? ' studijski program' : ' predmet')"
+    [(visible)]="visible"
+    width="35rem"
+  >
+    @if (form() === 'program') {
+      <form #programForm="ngForm" (ngSubmit)="saveProgram()">
+        <p><label>Naziv <input name="name" required maxlength="255" [(ngModel)]="programDraft.name"></label></p>
+        <p><label>Opis <textarea name="description" required rows="4" [(ngModel)]="programDraft.description"></textarea></label></p>
+        <p>
+          <label>Vrsta studija
+            <select name="type" [(ngModel)]="programDraft.type">
+              <option value="BACHELOR">Osnovne</option>
+              <option value="MASTER">Master</option>
+              <option value="PHD">Doktorske</option>
+            </select>
+          </label>
+        </p>
+        <p><label>Broj semestara <input name="semesters" type="number" required min="1" [(ngModel)]="programDraft.noOfSemesters"></label></p>
+        <p><label>Broj studenata <input name="students" type="number" required min="0" [(ngModel)]="programDraft.noOfStudents"></label></p>
+        <p><label>Ukupno ESPB <input name="ects" type="number" required min="1" [(ngModel)]="programDraft.totalECTS"></label></p>
+
+        <button pButton type="submit" [disabled]="programForm.invalid || saving()">Sačuvaj</button>
+      </form>
+    } @else {
+      <form #subjectForm="ngForm" (ngSubmit)="saveSubject()">
+        <p><label>Naziv <input name="name" required maxlength="255" [(ngModel)]="subjectDraft.name"></label></p>
+        <p><label>Opis <textarea name="description" required rows="4" [(ngModel)]="subjectDraft.description"></textarea></label></p>
+        <p>
+          <label>Studijski program
+            <select name="program" required [(ngModel)]="subjectDraft.studyProgramId">
+              @for (program of programs(); track program.id) {
+                <option [ngValue]="program.id">{{ program.name }}</option>
+              }
+            </select>
+          </label>
+        </p>
+        <p><label>Godina studija <input name="year" type="number" required min="1" [(ngModel)]="subjectDraft.studyYear"></label></p>
+        <p>
+          <label>Semestar
+            <select name="semester" [(ngModel)]="subjectDraft.semester">
+              <option value="WINTER">Zimski</option>
+              <option value="SUMMER">Letnji</option>
+            </select>
+          </label>
+        </p>
+        <p><label>ESPB <input name="ects" type="number" required min="1" [(ngModel)]="subjectDraft.ects"></label></p>
+
+        <button pButton type="submit" [disabled]="subjectForm.invalid || saving()">Sačuvaj</button>
+      </form>
+    }
+
+    @if (formError()) {
+      <p>{{ formError() }}</p>
+    }
+  </app-modal>
+} @else {
+  <p>Pristup je dozvoljen administratorima.</p>
+}
