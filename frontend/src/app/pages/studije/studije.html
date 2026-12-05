@@ -77,15 +77,6 @@
       <form #subjectForm="ngForm" (ngSubmit)="saveSubject()">
         <p><label>Naziv <input name="name" required maxlength="255" [(ngModel)]="subjectDraft.name"></label></p>
         <p><strong>Studijski program:</strong> {{ subjectProgramName }}</p>
-        <p>
-          <label>Studijski program
-            <select name="program" required [(ngModel)]="subjectDraft.studyProgramId">
-              @for (program of programs(); track program.id) {
-                <option [ngValue]="program.id">{{ program.name }}</option>
-              }
-            </select>
-          </label>
-        </p>
         <p><label>Godina studija <input name="year" type="number" required min="1" [(ngModel)]="subjectDraft.studyYear"></label></p>
         <p>
           <label>Semestar
