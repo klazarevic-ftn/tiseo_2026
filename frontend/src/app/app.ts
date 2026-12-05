@@ -27,14 +27,14 @@ export class App implements OnInit {
       },
       error: () => {
         this.profileError.set(true);
-      }
+      },
     });
   }
 
   expandedSections = {
     indeks: true,
     studije: true,
-    ispiti: true
+    ispiti: true,
   };
   menuItems: MenuItem[] = [
     {
@@ -46,18 +46,14 @@ export class App implements OnInit {
         {
           label: 'Dokumenta',
           routerLink: '/dokumenta',
-          visible:
-            keycloak.hasRealmRole('STUDENT') ||
-            keycloak.hasRealmRole('ADMINISTRATOR')
+          visible: keycloak.hasRealmRole('STUDENT') || keycloak.hasRealmRole('ADMINISTRATOR'),
         },
         {
           label: 'Finansijska kartica',
           routerLink: '/finansije',
-          visible:
-            keycloak.hasRealmRole('STUDENT') ||
-            keycloak.hasRealmRole('ADMINISTRATOR')
-        }
-      ]
+          visible: keycloak.hasRealmRole('STUDENT') || keycloak.hasRealmRole('ADMINISTRATOR'),
+        },
+      ],
     },
     {
       id: 'studije',
@@ -66,27 +62,35 @@ export class App implements OnInit {
       items: [
         { label: 'Raspored nastave', routerLink: '/raspored' },
         {
+          label: 'Moji predmeti',
+          routerLink: "/studije/moji-predmeti",
+          visible: keycloak.hasRealmRole('STAFF'),
+        },
+        {
           label: 'Studijski programi i predmeti',
           routerLink: '/studije',
-          visible: keycloak.hasRealmRole('ADMINISTRATOR')
+          visible: keycloak.hasRealmRole('ADMINISTRATOR'),
         },
-      ]
+      ],
     },
     {
       id: 'ispiti',
       label: 'Ispiti',
       toggleable: true,
       items: [
-        { label: 'Položeni predmeti', routerLink: '/ispiti/polozeni' },
-        { label: 'Nepoloženi predmeti', routerLink: '/ispiti/nepolozeni' },
-        { label: 'Prijava ispita', routerLink: '/ispiti/prijava' }
-      ]
-    }
+        { label: 'Položeni predmeti',
+          routerLink: '/ispiti/polozeni',
+          visible: keycloak.hasRealmRole('STUDENT') },
+        { label: 'Nepoloženi predmeti', routerLink: '/ispiti/nepolozeni',
+          visible: keycloak.hasRealmRole('STUDENT') },
+        { label: 'Prijava ispita', routerLink: '/ispiti/prijava' },
+      ],
+    },
   ];
 
   logout(): void {
     void keycloak.logout({
-      redirectUri: window.location.origin
+      redirectUri: window.location.origin,
     });
   }
 }

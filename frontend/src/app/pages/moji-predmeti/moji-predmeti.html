@@ -1,0 +1,32 @@
+<h1>Moji predmeti</h1>
+
+@if (!isStaff) {
+  <p>Pristup je dozvoljen nastavnom osoblju.</p>
+} @else if (error()) {
+  <p>Učitavanje predmeta nije uspelo.</p>
+} @else if (assignments(); as items) {
+  <table class="subjects-table">
+    <thead>
+    <tr>
+      <th scope="col">Predmet</th>
+      <th scope="col">Studijski program</th>
+      <th scope="col">Semestar</th>
+      <th scope="col">Uloga</th>
+    </tr>
+    </thead>
+    <tbody>
+      @for (assignment of items; track assignment.id) {
+        <tr>
+          <td>{{ assignment.subject.name }}</td>
+          <td>{{ assignment.subject.studyProgram.name }}</td>
+          <td>{{ assignment.subject.semester === 'WINTER' ? 'Zimski' : 'Letnji' }}</td>
+          <td>{{ roleLabels[assignment.role] }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="4">Nema dodeljenih predmeta.</td></tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p>Učitavanje…</p>
+}

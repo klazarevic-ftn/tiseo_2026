@@ -10,6 +10,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 @RestController
 @RequestMapping("/api/teaching-assignments")
@@ -17,6 +18,11 @@ import org.springframework.web.bind.annotation.*;
 public class TeachingAssignmentController {
 
     private final TeachingAssignmentService service;
+
+    @GetMapping("/me")
+    public List<TeachingAssignment> findMine(JwtAuthenticationToken authentication) {
+        return service.findMine(authentication.getToken());
+    }
 
     @GetMapping(params = {"subjectId", "!teachingStaffId"})
     public List<TeachingAssignment> findBySubjectId(@RequestParam("subjectId") Long subjectId) {

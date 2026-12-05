@@ -34,12 +34,22 @@ export interface Enrollment {
   studyProgram: { name: string };
 }
 
+export interface TeachingAssignment {
+  id: number;
+  role: 'PROF' | 'TA' | 'DEMO';
+  subject: Subject;
+}
+
 @Service()
 export class Curriculum {
   private http = inject(HttpClient);
 
   getMyEnrollments() {
     return this.http.get<Enrollment[]>('/api/enrollments/me');
+  }
+
+  getMyTeachingAssignments() {
+    return this.http.get<TeachingAssignment[]>('/api/teaching-assignments/me');
   }
 
   getPrograms() {

@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 @Service
 @RequiredArgsConstructor
@@ -19,6 +20,7 @@ public class TeachingAssignmentService {
 
     private final TeachingAssignmentRepository repository;
     private final SubjectRepository subjects;
+    private final UserClient users;
 
     public List<TeachingAssignment> findBySubjectId(Long subjectId) {
         return repository.findBySubjectId(subjectId);
@@ -26,6 +28,11 @@ public class TeachingAssignmentService {
 
     public List<TeachingAssignment> findByTeachingStaffId(Long teachingStaffId) {
         return repository.findByTeachingStaffId(teachingStaffId);
+    }
+
+    public List<TeachingAssignment> findMine(Jwt jwt) {
+        Long staffId = users.currentStaffId(jwt);
+        return staffId == null ? List.of() : findByTeachingStaffId(staffId);
     }
 
     @Transactional
