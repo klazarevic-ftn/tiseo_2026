@@ -72,13 +72,11 @@
                 [disabled]="programForm.invalid || saving() || !selectedDuration()">
           Sačuvaj
         </button>
-
-        <p><strong>Studijski program:</strong> {{ subjectProgramName }}</p>
       </form>
     } @else {
       <form #subjectForm="ngForm" (ngSubmit)="saveSubject()">
         <p><label>Naziv <input name="name" required maxlength="255" [(ngModel)]="subjectDraft.name"></label></p>
-        <p><label>Opis <textarea name="description" required rows="4" [(ngModel)]="subjectDraft.description"></textarea></label></p>
+        <p><strong>Studijski program:</strong> {{ subjectProgramName }}</p>
         <p>
           <label>Studijski program
             <select name="program" required [(ngModel)]="subjectDraft.studyProgramId">

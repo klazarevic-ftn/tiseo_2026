@@ -95,7 +95,7 @@ export class Studije implements OnInit, OnDestroy {
     if (!program) {
       return;
     }
-
+    this.subjectProgramName = program.name;
     this.editingId = subject?.id ?? null;
 
     if (subject) {
