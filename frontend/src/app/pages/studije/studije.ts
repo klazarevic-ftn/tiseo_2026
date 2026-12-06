@@ -1,7 +1,7 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import type { Subscription } from 'rxjs';
+import { forkJoin, of, type Subscription } from 'rxjs';
 import studyProgramOptions from './study-program-options.json';
 import { Modal } from '../../components/modal/modal';
 import { keycloak } from '../../keycloak';
@@ -11,7 +11,9 @@ import {
   type StudyProgramRequest,
   type Subject,
   type SubjectRequest,
+  TeachingAssignment,
 } from '../../services/curriculum';
+import { User, type TeachingStaff } from '../../services/user';
 
 @Component({
   selector: 'app-studije',
@@ -22,6 +24,20 @@ import {
 export class Studije implements OnInit, OnDestroy {
   private curriculum = inject(Curriculum);
   private subjectRequest?: Subscription;
+
+  private user = inject(User);
+  private assignmentRequest?: Subscription;
+
+  assignmentLoading = signal(false);
+  assignmentLoadFailed = signal(false);
+  firstAssignmentPending = signal(false);
+  assignmentError = signal('');
+  assignments = signal<TeachingAssignment[]>([]);
+  teachers = signal<TeachingStaff[]>([]);
+
+  selectedTeacherId: number | null = null;
+  assignmentRole: 'PROF' | 'TA' = 'PROF';
+  roleLabels = { PROF: 'Profesor', TA: 'Asistent', DEMO: 'Demonstrator' };
 
   isAdmin = keycloak.hasRealmRole('ADMINISTRATOR');
   programs = signal<StudyProgram[]>([]);
@@ -48,6 +64,7 @@ export class Studije implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subjectRequest?.unsubscribe();
+    this.assignmentRequest?.unsubscribe();
   }
 
   private loadPrograms(selectedId?: number): void {
@@ -80,6 +97,8 @@ export class Studije implements OnInit, OnDestroy {
   openProgram(program?: StudyProgram): void {
     this.editingId = program?.id ?? null;
 
+    if (this.saving()) return;
+
     if (program) {
       const { id, ...request } = program;
       this.programDraft = request;
@@ -92,7 +111,7 @@ export class Studije implements OnInit, OnDestroy {
 
   openSubject(subject?: Subject): void {
     const program = this.selectedProgram();
-    if (!program) {
+    if (!program || this.saving()) {
       return;
     }
     this.subjectProgramName = program.name;
@@ -106,6 +125,8 @@ export class Studije implements OnInit, OnDestroy {
     }
 
     this.openForm('subject');
+    this.firstAssignmentPending.set(false);
+    this.loadSubjectStaff(subject?.id);
   }
 
   selectProgramType(type: StudyProgramRequest['type']): void {
@@ -138,15 +159,135 @@ export class Studije implements OnInit, OnDestroy {
   }
 
   saveSubject(): void {
-    if (this.saving()) {
+    const teacherId = this.selectedTeacherId;
+    const needsTeacher = this.assignments().length === 0;
+
+    if (this.saving() || this.assignmentLoading() || this.assignmentLoadFailed() ||
+      (needsTeacher && teacherId === null)) {
       return;
     }
 
     this.saving.set(true);
     this.formError.set('');
+    this.assignmentError.set('');
+
+    if (this.firstAssignmentPending() && this.editingId !== null && teacherId !== null) {
+      this.addAssignment(this.editingId, teacherId, true);
+      return;
+    }
+
     this.curriculum.saveSubject(this.subjectDraft, this.editingId).subscribe({
-      next: (subject) => this.finishSave(subject.studyProgram.id),
+      next: subject => {
+        if (!needsTeacher || teacherId === null) {
+          this.finishSave(subject.studyProgram.id);
+          return;
+        }
+
+        this.editingId = subject.id;
+        this.firstAssignmentPending.set(true);
+
+        // Keep the saved subject visible so the assignment can also be retried after reopening.
+        this.subjects.update(items => [
+          ...items.filter(item => item.id !== subject.id),
+          subject,
+        ]);
+
+        this.addAssignment(subject.id, teacherId, true);
+      },
       error: () => this.saveFailed(),
+    });
+  }
+
+  private loadSubjectStaff(subjectId?: number): void {
+    this.assignmentRequest?.unsubscribe();
+    this.assignmentError.set('');
+    this.assignmentLoadFailed.set(false);
+    this.assignments.set([]);
+    this.teachers.set([]);
+    this.selectedTeacherId = null;
+    this.assignmentRole = 'PROF';
+    this.assignmentLoading.set(true);
+
+    this.assignmentRequest = forkJoin({
+      teachers: this.user.getTeachingStaff(),
+      assignments: subjectId === undefined
+        ? of<TeachingAssignment[]>([])
+        : this.curriculum.getTeachingAssignments(subjectId),
+    }).subscribe({
+      next: ({ teachers, assignments }) => {
+        this.teachers.set(teachers);
+        this.assignments.set(assignments);
+        this.assignmentLoading.set(false);
+      },
+      error: () => {
+        this.assignmentLoading.set(false);
+        this.assignmentLoadFailed.set(true);
+        this.assignmentError.set('Učitavanje nastavnika i angažovanja nije uspelo.');
+      },
+    });
+  }
+
+  teacherName(id: number): string {
+    const teacher = this.teachers().find(item => item.id === id);
+    return teacher
+      ? `${teacher.user.firstName} ${teacher.user.lastName}`
+      : `Nastavnik #${id}`;
+  }
+
+  saveAssignment(): void {
+    const subjectId = this.editingId;
+    const teacherId = this.selectedTeacherId;
+
+    if (subjectId === null || teacherId === null || this.saving() ||
+      this.assignmentLoading() || this.assignmentLoadFailed() ||
+      this.firstAssignmentPending()) {
+      return;
+    }
+
+    this.saving.set(true);
+    this.assignmentError.set('');
+    this.addAssignment(subjectId, teacherId, false);
+  }
+
+  private addAssignment(subjectId: number, teacherId: number, closeOnSuccess: boolean): void {
+    this.curriculum.assignTeacher(subjectId, teacherId, this.assignmentRole).subscribe({
+      next: assignment => {
+        this.assignments.update(items => [...items, assignment]);
+        this.selectedTeacherId = null;
+        this.firstAssignmentPending.set(false);
+
+        if (closeOnSuccess) {
+          this.finishSave(this.subjectDraft.studyProgramId);
+        } else {
+          this.saving.set(false);
+        }
+      },
+      error: () => {
+        this.saving.set(false);
+        this.assignmentError.set(this.firstAssignmentPending()
+          ? 'Predmet je sačuvan. Ponovite dodelu nastavnika.'
+          : 'Dodela nastavnika nije uspela.');
+      },
+    });
+  }
+
+  removeAssignment(id: number): void {
+    if (this.saving() || this.assignments().length <= 1) {
+      return;
+    }
+
+    this.saving.set(true);
+    this.assignmentError.set('');
+
+    this.curriculum.removeTeachingAssignment(id).subscribe({
+      next: () => {
+        this.assignments.update(items => items.filter(item => item.id !== id));
+        this.saving.set(false);
+      },
+      error: () => {
+        this.saving.set(false);
+        this.assignmentError.set('Uklanjanje nastavnika nije uspelo.');
+      },
     });
   }
 

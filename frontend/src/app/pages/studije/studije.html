@@ -76,6 +76,7 @@
     } @else {
       <form #subjectForm="ngForm" (ngSubmit)="saveSubject()">
         <p><label>Naziv <input name="name" required maxlength="255" [(ngModel)]="subjectDraft.name"></label></p>
+        <p><label>Opis <textarea name="description" required rows="4" [(ngModel)]="subjectDraft.description"></textarea></label></p>
         <p><strong>Studijski program:</strong> {{ subjectProgramName }}</p>
         <p><label>Godina studija <input name="year" type="number" required min="1" [(ngModel)]="subjectDraft.studyYear"></label></p>
         <p>
@@ -88,7 +89,74 @@
         </p>
         <p><label>ESPB <input name="ects" type="number" required min="1" [(ngModel)]="subjectDraft.ects"></label></p>
 
-        <button pButton type="submit" [disabled]="subjectForm.invalid || saving()">Sačuvaj</button>
+        <fieldset>
+          <legend>Nastavno osoblje</legend>
+
+          @if (assignmentLoading()) {
+            <p>Učitavanje…</p>
+          } @else if (!assignmentLoadFailed()) {
+            @if (assignments().length === 0) {
+              <p>Izaberite najmanje jednog nastavnika.</p>
+            } @else {
+              <ul>
+                @for (assignment of assignments(); track assignment.id) {
+                  <li>
+                    {{ teacherName(assignment.teachingStaffId) }}
+                    · {{ roleLabels[assignment.role] }}
+                    <button type="button"
+                            [disabled]="saving() || assignments().length === 1"
+                            (click)="removeAssignment(assignment.id)">
+                      Ukloni
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+
+            <p>
+              <label>Nastavnik
+                <select name="teacher" [(ngModel)]="selectedTeacherId">
+                  <option [ngValue]="null">Izaberite nastavnika</option>
+                  @for (teacher of teachers(); track teacher.id) {
+                    @if (!teacher.user.deleted) {
+                      <option [ngValue]="teacher.id">
+                        {{ teacher.user.firstName }} {{ teacher.user.lastName }}
+                      </option>
+                    }
+                  }
+                </select>
+              </label>
+            </p>
+
+            <p>
+              <label>Uloga
+                <select name="role" [(ngModel)]="assignmentRole">
+                  <option value="PROF">Profesor</option>
+                  <option value="TA">Asistent</option>
+                </select>
+              </label>
+            </p>
+
+            @if (editingId !== null && assignments().length > 0) {
+              <button pButton type="button"
+                      [disabled]="saving() || selectedTeacherId === null"
+                      (click)="saveAssignment()">
+                Dodaj nastavnika
+              </button>
+            }
+          }
+
+          @if (assignmentError()) {
+            <p role="alert">{{ assignmentError() }}</p>
+          }
+        </fieldset>
+
+        <button pButton type="submit"
+                [disabled]="subjectForm.invalid || saving() || assignmentLoading() ||
+                            assignmentLoadFailed() ||
+                            (assignments().length === 0 && selectedTeacherId === null)">
+          {{ firstAssignmentPending() ? 'Ponovi dodelu' : 'Sačuvaj' }}
+        </button>
       </form>
     }
 
@@ -96,6 +164,8 @@
       <p>{{ formError() }}</p>
     }
   </app-modal>
+
+
 } @else {
   <p>Pristup je dozvoljen administratorima.</p>
 }

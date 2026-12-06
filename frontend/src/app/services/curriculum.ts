@@ -36,6 +36,7 @@ export interface Enrollment {
 
 export interface TeachingAssignment {
   id: number;
+  teachingStaffId: number;
   role: 'PROF' | 'TA' | 'DEMO';
   subject: Subject;
 }
@@ -50,6 +51,24 @@ export class Curriculum {
 
   getMyTeachingAssignments() {
     return this.http.get<TeachingAssignment[]>('/api/teaching-assignments/me');
+  }
+
+  getTeachingAssignments(subjectId: number) {
+    return this.http.get<TeachingAssignment[]>('/api/teaching-assignments', {
+      params: { subjectId },
+    });
+  }
+
+  assignTeacher(subjectId: number, teachingStaffId: number, role: 'PROF' | 'TA') {
+    return this.http.post<TeachingAssignment>('/api/teaching-assignments', {
+      subjectId,
+      teachingStaffId,
+      role,
+    });
+  }
+
+  removeTeachingAssignment(id: number) {
+    return this.http.delete<void>(`/api/teaching-assignments/${id}`);
   }
 
   getPrograms() {
