@@ -30,6 +30,19 @@ public class UserClient {
         return profile.students().stream().map(Student::id).toList();
     }
 
+    public List<StudentSummary> findStudentSummaries(List<Long> studentIds, Jwt jwt) {
+        if (studentIds.isEmpty()) {
+            return List.of();
+        }
+
+        RestClient.RequestBodySpec request = client.post().uri("/api/students/lookup");
+        request.headers(headers -> headers.setBearerAuth(jwt.getTokenValue()));
+        request.body(studentIds);
+
+        StudentSummary[] students = request.retrieve().body(StudentSummary[].class);
+        return students == null ? List.of() : List.of(students);
+    }
+
     private Profile currentProfile(Jwt jwt) {
         RestClient.RequestHeadersSpec<?> request =
                 client.get().uri("/api/users/me");
@@ -45,4 +58,6 @@ public class UserClient {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Student(Long id) {}
+
+    public record StudentSummary(Long id, String index, String firstName, String lastName) {}
 }

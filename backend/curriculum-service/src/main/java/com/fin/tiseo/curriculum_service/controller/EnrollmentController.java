@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import com.fin.tiseo.curriculum_service.service.UserClient.StudentSummary;
 
 @RestController
 @RequestMapping("/api/enrollments")
@@ -45,6 +46,18 @@ public class EnrollmentController {
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMINISTRATOR"));
 
         return service.findStudentIdsForSubject(
+                subjectId, authentication.getToken(), administrator);
+    }
+
+    @GetMapping("/subject/{subjectId}/students")
+    public List<StudentSummary> findStudentsForSubject(
+            @PathVariable("subjectId") Long subjectId,
+            JwtAuthenticationToken authentication
+    ) {
+        boolean administrator = authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMINISTRATOR"));
+
+        return service.findStudentsForSubject(
                 subjectId, authentication.getToken(), administrator);
     }
 

@@ -35,6 +35,8 @@ public class SecurityConfig {
                         .hasAnyRole("ADMINISTRATOR", "STAFF", "STUDENT")
                         .requestMatchers(HttpMethod.PUT, "/api/users/me")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
+                        .requestMatchers(HttpMethod.POST, "/api/students/lookup")
+                        .hasAnyRole("ADMINISTRATOR", "STAFF")
                         .anyRequest().hasRole("ADMINISTRATOR"))
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt
