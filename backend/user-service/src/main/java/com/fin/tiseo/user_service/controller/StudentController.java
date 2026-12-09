@@ -13,12 +13,18 @@ public class StudentController {
 
     private final StudentService service;
 
-    @GetMapping
-    public List<Student> findAll(
-            @RequestParam(required = false) Long userId
-    ) {
-        return service.findAll(userId);
+    @PostMapping("/lookup")
+    public List<StudentSummary> findSummariesByIds(@RequestBody List<Long> studentIds) {
+        return service.findByIds(studentIds).stream()
+                .map(student -> new StudentSummary(
+                        student.getId(),
+                        student.getIndex(),
+                        student.getUser().getFirstName(),
+                        student.getUser().getLastName()))
+                .toList();
     }
+
+    public record StudentSummary(Long id, String index, String firstName, String lastName) {}
 
     @GetMapping("/search")
     public List<Student> search(@RequestParam String search) {

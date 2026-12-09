@@ -84,8 +84,7 @@ public class StudentService {
     }
 
     public List<Student> findByIds(List<Long> ids) {
-        return repository.findAllById(ids)
-                .stream()
+        return repository.findAllById(ids).stream()
                 .filter(student -> !student.getUser().isDeleted())
                 .toList();
     }
