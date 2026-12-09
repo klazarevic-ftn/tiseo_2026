@@ -41,24 +41,6 @@ public class EnrollmentService {
         return repository.findByStudyProgramId(studyProgramId);
     }
 
-    public List<Long> findStudentIdsForSubject(
-            Long subjectId, Jwt jwt, boolean administrator
-    ) {
-        if (!administrator) {
-            Long staffId = users.currentStaffId(jwt);
-            if (staffId == null
-                    || !assignments.existsBySubjectIdAndTeachingStaffId(subjectId, staffId)) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-            }
-        }
-
-        if (!subjects.existsById(subjectId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Predmet nije pronađen.");
-        }
-
-        return subjectEnrollments.findStudentIds(subjectId);
-    }
-
     public List<UserClient.StudentSummary> findStudentsForSubject(
             Long subjectId, Jwt jwt, boolean administrator
     ) {

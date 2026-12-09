@@ -38,18 +38,6 @@ public class EnrollmentController {
     }
 
     @GetMapping("/subject/{subjectId}/students")
-    public List<Long> findStudentIdsForSubject(
-            @PathVariable("subjectId") Long subjectId,
-            JwtAuthenticationToken authentication
-    ) {
-        boolean administrator = authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMINISTRATOR"));
-
-        return service.findStudentIdsForSubject(
-                subjectId, authentication.getToken(), administrator);
-    }
-
-    @GetMapping("/subject/{subjectId}/students")
     public List<StudentSummary> findStudentsForSubject(
             @PathVariable("subjectId") Long subjectId,
             JwtAuthenticationToken authentication
