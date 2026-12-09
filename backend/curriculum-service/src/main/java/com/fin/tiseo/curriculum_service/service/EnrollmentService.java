@@ -11,10 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import com.fin.tiseo.curriculum_service.entity.Subject;
 import com.fin.tiseo.curriculum_service.repository.SubjectRepository;
 import com.fin.tiseo.curriculum_service.repository.TeachingAssignmentRepository;
-import java.time.ZoneId;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 @Service
@@ -28,6 +26,7 @@ public class EnrollmentService {
     private final SubjectRepository subjects;
     private final TeachingAssignmentRepository assignments;
     private final UserClient users;
+    private final SubjectEnrollmentService subjectEnrollments;
 
     public List<Enrollment> findByStudentId(Long studentId) {
         return repository.findByStudentId(studentId);
@@ -43,7 +42,7 @@ public class EnrollmentService {
     }
 
     public List<Long> findStudentIdsForSubject(
-            Long subjectId, int academicYear, Jwt jwt, boolean administrator
+            Long subjectId, Jwt jwt, boolean administrator
     ) {
         if (!administrator) {
             Long staffId = users.currentStaffId(jwt);
@@ -53,22 +52,11 @@ public class EnrollmentService {
             }
         }
 
-        Subject subject = subjects.findById(subjectId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Predmet nije pronađen."));
+        if (!subjects.existsById(subjectId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Predmet nije pronađen.");
+        }
 
-        int generation = academicYear - subject.getStudyYear() + 1;
-        LocalDate today = LocalDate.now(ZoneId.of("Europe/Belgrade"));
-
-        return repository.findByStudyProgramId(subject.getStudyProgram().getId())
-                .stream()
-                .filter(enrollment -> enrollment.getStartDate().getYear() == generation)
-                .filter(enrollment -> !enrollment.getStartDate().isAfter(today))
-                .filter(enrollment -> enrollment.getEndDate() == null
-                        || !enrollment.getEndDate().isBefore(today))
-                .map(Enrollment::getStudentId)
-                .distinct()
-                .toList();
+        return subjectEnrollments.findStudentIds(subjectId);
     }
 
     @Transactional
