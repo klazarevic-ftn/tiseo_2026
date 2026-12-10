@@ -63,8 +63,18 @@ export class App implements OnInit {
         { label: 'Raspored nastave', routerLink: '/raspored' },
         {
           label: 'Moji predmeti',
-          routerLink: "/studije/moji-predmeti",
+          routerLink: '/studije/moji-predmeti',
           visible: keycloak.hasRealmRole('STAFF'),
+        },
+        {
+          label: 'Položeni predmeti',
+          routerLink: '/ispiti/polozeni',
+          visible: keycloak.hasRealmRole('STUDENT'),
+        },
+        {
+          label: 'Nepoloženi predmeti',
+          routerLink: '/ispiti/nepolozeni',
+          visible: keycloak.hasRealmRole('STUDENT'),
         },
         {
           label: 'Studijski programi i predmeti',
@@ -78,12 +88,11 @@ export class App implements OnInit {
       label: 'Ispiti',
       toggleable: true,
       items: [
-        { label: 'Položeni predmeti',
-          routerLink: '/ispiti/polozeni',
-          visible: keycloak.hasRealmRole('STUDENT') },
-        { label: 'Nepoloženi predmeti', routerLink: '/ispiti/nepolozeni',
-          visible: keycloak.hasRealmRole('STUDENT') },
-        { label: 'Prijava ispita', routerLink: '/ispiti/prijava' },
+        {
+          label: 'Prijava ispita',
+          routerLink: '/ispiti/prijava',
+          visible: keycloak.hasRealmRole('STUDENT'),
+        },
       ],
     },
   ];
