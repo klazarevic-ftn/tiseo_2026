@@ -59,6 +59,7 @@ export class NoviKorisnik implements OnInit {
     this.users
       .createUser({
         ...this.form,
+        password: this.form.user.uci,
         index: this.form.type === 'STUDENT' ? this.form.index : null,
         user: { ...this.form.user, middleName: this.form.user.middleName || null },
       })

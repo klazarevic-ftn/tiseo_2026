@@ -38,13 +38,6 @@
         <td><label for="username">Korisničko ime</label></td>
         <td><input id="username" name="username" [(ngModel)]="form.username" [disabled]="accountLocked" required></td>
       </tr>
-      <tr>
-        <td><label for="password">Lozinka</label></td>
-        <td>
-          <input id="password" name="password" type="password" autocomplete="new-password"
-                 [(ngModel)]="form.password" [disabled]="accountLocked" required>
-        </td>
-      </tr>
 
       @if (form.type === 'STUDENT') {
         <tr>
