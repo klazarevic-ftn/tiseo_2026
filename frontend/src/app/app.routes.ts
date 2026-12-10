@@ -4,6 +4,8 @@ import { Dokumenta } from './pages/dokumenta/dokumenta';
 import { Finansije } from './pages/finansije/finansije';
 import { Studije } from './pages/studije/studije';
 import { MojiPredmeti } from './pages/moji-predmeti/moji-predmeti';
+import { PolozeniPredmeti } from './pages/polozeni-predmeti/polozeni-predmeti';
+import { NepolozeniPredmeti } from './pages/nepolozeni-predmeti/nepolozeni-predmeti';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'profil', pathMatch: 'full' },
@@ -12,4 +14,6 @@ export const routes: Routes = [
   { path: 'finansije', component: Finansije },
   { path: 'studije', component: Studije },
   { path: 'studije/moji-predmeti', component: MojiPredmeti },
+  { path: 'ispiti/polozeni', component: PolozeniPredmeti },
+  { path: 'ispiti/nepolozeni', component: NepolozeniPredmeti },
 ];

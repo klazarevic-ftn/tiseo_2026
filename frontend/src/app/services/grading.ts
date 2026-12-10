@@ -31,6 +31,10 @@ export interface PublishedGrade {
 export class Grading {
   private http = inject(HttpClient);
 
+  getMyPassedGrades() {
+    return this.http.get<PublishedGrade[]>('/api/grades/me/passed');
+  }
+
   getAssessments(subjectId: number) {
     return this.http.get<Assessment[]>('/api/assessments', {
       params: { subjectId },

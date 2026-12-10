@@ -1,0 +1,28 @@
+<h1>Nepoloženi predmeti</h1>
+
+@if (error()) {
+  <p>Učitavanje nepoloženih predmeta nije uspelo.</p>
+} @else if (subjects(); as items) {
+  <table>
+    <thead>
+    <tr>
+      <th scope="col">Predmet</th>
+      <th scope="col">Godina studija</th>
+      <th scope="col">ESPB</th>
+    </tr>
+    </thead>
+    <tbody>
+      @for (subject of items; track $index) {
+        <tr>
+          <td>{{ subject.name }}</td>
+          <td>{{ subject.studyYear }}</td>
+          <td>{{ subject.ects }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="3">Nema nepoloženih predmeta.</td></tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p>Učitavanje…</p>
+}

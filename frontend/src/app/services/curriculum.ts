@@ -56,14 +56,16 @@ export class Curriculum {
     return this.http.get<Enrollment[]>('/api/enrollments/me');
   }
 
+  getMyUnpassedSubjects() {
+    return this.http.get<Subject[]>('/api/subjects/me/unpassed');
+  }
+
   getMyTeachingAssignments() {
     return this.http.get<TeachingAssignment[]>('/api/teaching-assignments/me');
   }
 
   getStudentsForSubject(subjectId: number) {
-    return this.http.get<StudentSummary[]>(
-      `/api/enrollments/subject/${subjectId}/students`
-    );
+    return this.http.get<StudentSummary[]>(`/api/enrollments/subject/${subjectId}/students`);
   }
 
   getTeachingAssignments(subjectId: number) {

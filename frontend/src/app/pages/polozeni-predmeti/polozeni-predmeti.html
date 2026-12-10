@@ -1,0 +1,26 @@
+<h1>Položeni predmeti</h1>
+
+@if (error()) {
+  <p>Učitavanje položenih predmeta nije uspelo.</p>
+} @else if (grades(); as items) {
+  <table>
+    <thead>
+    <tr>
+      <th scope="col">Predmet</th>
+      <th scope="col">Ocena</th>
+    </tr>
+    </thead>
+    <tbody>
+      @for (grade of items; track grade.id) {
+        <tr>
+          <td>{{ grade.subjectName }}</td>
+          <td>{{ grade.value }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="2">Nema položenih predmeta.</td></tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p>Učitavanje…</p>
+}
