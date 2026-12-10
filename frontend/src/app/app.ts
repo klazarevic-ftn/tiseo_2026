@@ -38,6 +38,23 @@ export class App implements OnInit {
   };
   menuItems: MenuItem[] = [
     {
+      id: 'administracija',
+      label: 'Administracija',
+      toggleable: true,
+      visible: keycloak.hasRealmRole('ADMINISTRATOR'),
+      items: [
+        {
+          label: 'Novi korisnik',
+          routerLink: '/administracija/novi-korisnik',
+        },
+        {
+          label: 'Studijski programi i predmeti',
+          routerLink: '/studije',
+          visible: keycloak.hasRealmRole('ADMINISTRATOR'),
+        },
+      ],
+    },
+    {
       id: 'indeks',
       label: 'Indeks',
       toggleable: true,
@@ -75,11 +92,6 @@ export class App implements OnInit {
           label: 'Nepoloženi predmeti',
           routerLink: '/ispiti/nepolozeni',
           visible: keycloak.hasRealmRole('STUDENT'),
-        },
-        {
-          label: 'Studijski programi i predmeti',
-          routerLink: '/studije',
-          visible: keycloak.hasRealmRole('ADMINISTRATOR'),
         },
       ],
     },

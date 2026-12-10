@@ -62,9 +62,15 @@ public class EnrollmentService {
     }
 
     @Transactional
-    public Enrollment create(Long studentId, Long studyProgramId,
-                             LocalDate startDate, LocalDate endDate) {
-        return save(new Enrollment(), studentId, studyProgramId, startDate, endDate);
+    public Enrollment create(
+            Long studentId, Long studyProgramId,
+            LocalDate startDate, LocalDate endDate
+    ) {
+        Enrollment enrollment = save(
+                new Enrollment(), studentId, studyProgramId, startDate, endDate);
+
+        subjectEnrollments.enrollInYear(studentId, studyProgramId, 1);
+        return enrollment;
     }
 
     @Transactional

@@ -1,0 +1,17 @@
+.user-form-table {
+  --p-datatable-body-cell-border-color: transparent;
+
+  display: block;
+  max-width: 34rem;
+  margin-bottom: 0.75rem;
+
+  td:first-child {
+    width: 10rem;
+  }
+
+  input,
+  select {
+    width: 100%;
+    font: inherit;
+  }
+}

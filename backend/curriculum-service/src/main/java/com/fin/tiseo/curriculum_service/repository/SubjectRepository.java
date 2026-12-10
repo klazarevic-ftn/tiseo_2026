@@ -14,4 +14,6 @@ public interface SubjectRepository extends JpaRepository<Subject, Long> {
 
     @EntityGraph(attributePaths = "studyProgram")
     List<Subject> findByStudyProgramId(Long studyProgramId);
+
+    List<Subject> findByStudyProgramIdAndStudyYear(Long studyProgramId, Integer studyYear);
 }

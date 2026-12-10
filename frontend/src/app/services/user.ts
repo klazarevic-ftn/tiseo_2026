@@ -34,14 +34,30 @@ export interface UserProfile {
   administrator: Administrator | null;
 }
 
+export interface CreateUserRequest {
+  type: 'STUDENT' | 'STAFF';
+  username: string;
+  password: string;
+  index: string | null;
+  user: {
+    uci: string;
+    firstName: string;
+    middleName: string | null;
+    lastName: string;
+    email: string;
+  };
+}
+
 @Service()
 export class User {
   private http = inject(HttpClient);
 
   getMyProfile(): Observable<UserProfile> {
-    return this.http.get<UserProfile>(
-      '/api/users/me'
-    );
+    return this.http.get<UserProfile>('/api/users/me');
+  }
+
+  createUser(request: CreateUserRequest) {
+    return this.http.post<UserProfile>('/api/users', request);
   }
 
   getTeachingStaff() {

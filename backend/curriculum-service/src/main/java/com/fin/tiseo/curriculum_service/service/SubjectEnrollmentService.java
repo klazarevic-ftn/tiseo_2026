@@ -10,12 +10,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Set;
 import org.springframework.security.oauth2.jwt.Jwt;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class SubjectEnrollmentService {
 
     private final SubjectEnrollmentRepository repository;
+    private final SubjectRepository subjects;
     private final UserClient users;
     private final GradeClient grades;
 
@@ -29,6 +31,22 @@ public class SubjectEnrollmentService {
         return repository.findByStudentId(studentId).stream()
                 .map(SubjectEnrollment::getSubject)
                 .toList();
+    }
+
+    @Transactional
+    public void enrollInYear(Long studentId, Long studyProgramId, int studyYear) {
+        List<Long> enrolledSubjectIds = findSubjects(studentId).stream()
+                .map(Subject::getId)
+                .toList();
+
+        for (Subject subject : subjects.findByStudyProgramIdAndStudyYear(studyProgramId, studyYear)) {
+            if (!enrolledSubjectIds.contains(subject.getId())) {
+                SubjectEnrollment enrollment = new SubjectEnrollment();
+                enrollment.setStudentId(studentId);
+                enrollment.setSubject(subject);
+                repository.save(enrollment);
+            }
+        }
     }
 
     public List<Subject> findMyUnpassedSubjects(Jwt jwt) {

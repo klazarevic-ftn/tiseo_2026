@@ -1,0 +1,82 @@
+<h1>Novi korisnik</h1>
+
+@let accountLocked = saving() || pendingStudentId() !== null;
+
+<form #userForm="ngForm" (ngSubmit)="submit()">
+  <p-table class="user-form-table" [value]="[form]" [showGridlines]="false">
+    <ng-template #body>
+      <tr>
+        <td><label for="user-type">Vrsta korisnika</label></td>
+        <td>
+          <select id="user-type" name="type" [(ngModel)]="form.type" [disabled]="accountLocked">
+            <option value="STUDENT">Student</option>
+            <option value="STAFF">Nastavno osoblje</option>
+          </select>
+        </td>
+      </tr>
+      <tr>
+        <td><label for="first-name">Ime</label></td>
+        <td><input id="first-name" name="firstName" [(ngModel)]="form.user.firstName" [disabled]="accountLocked" required></td>
+      </tr>
+      <tr>
+        <td><label for="middle-name">Srednje ime</label></td>
+        <td><input id="middle-name" name="middleName" [(ngModel)]="form.user.middleName" [disabled]="accountLocked"></td>
+      </tr>
+      <tr>
+        <td><label for="last-name">Prezime</label></td>
+        <td><input id="last-name" name="lastName" [(ngModel)]="form.user.lastName" [disabled]="accountLocked" required></td>
+      </tr>
+      <tr>
+        <td><label for="uci">JMBG</label></td>
+        <td><input id="uci" name="uci" inputmode="numeric" [(ngModel)]="form.user.uci" [disabled]="accountLocked" required></td>
+      </tr>
+      <tr>
+        <td><label for="email">Email</label></td>
+        <td><input id="email" name="email" type="email" email [(ngModel)]="form.user.email" [disabled]="accountLocked" required></td>
+      </tr>
+      <tr>
+        <td><label for="username">Korisničko ime</label></td>
+        <td><input id="username" name="username" [(ngModel)]="form.username" [disabled]="accountLocked" required></td>
+      </tr>
+      <tr>
+        <td><label for="password">Lozinka</label></td>
+        <td>
+          <input id="password" name="password" type="password" autocomplete="new-password"
+                 [(ngModel)]="form.password" [disabled]="accountLocked" required>
+        </td>
+      </tr>
+
+      @if (form.type === 'STUDENT') {
+        <tr>
+          <td><label for="student-index">Broj indeksa</label></td>
+          <td><input id="student-index" name="index" [(ngModel)]="form.index" [disabled]="accountLocked" required></td>
+        </tr>
+        <tr>
+          <td><label for="study-program">Studijski program</label></td>
+          <td>
+            <select id="study-program" name="studyProgramId" [(ngModel)]="studyProgramId" [disabled]="saving()" required>
+              <option [ngValue]="null" disabled>Izaberite program</option>
+              @for (program of programs(); track program.id) {
+                <option [ngValue]="program.id">{{ program.name }}</option>
+              }
+            </select>
+          </td>
+        </tr>
+      }
+    </ng-template>
+  </p-table>
+
+  @if (form.type === 'STUDENT' && programError()) {
+    <div role="alert">Učitavanje studijskih programa nije uspelo.</div>
+  }
+  @if (error(); as message) {
+    <div role="alert">{{ message }}</div>
+  }
+  @if (success(); as message) {
+    <div role="status">{{ message }}</div>
+  }
+
+  <button type="submit" [disabled]="saving() || userForm.invalid === true">
+    {{ pendingStudentId() === null ? 'Kreiraj korisnika' : 'Ponovi upis' }}
+  </button>
+</form>

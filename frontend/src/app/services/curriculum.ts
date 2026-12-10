@@ -56,6 +56,14 @@ export class Curriculum {
     return this.http.get<Enrollment[]>('/api/enrollments/me');
   }
 
+  createEnrollment(studentId: number, studyProgramId: number, startDate: string) {
+    return this.http.post<Enrollment>('/api/enrollments', {
+      studentId,
+      studyProgramId,
+      startDate,
+    });
+  }
+
   getMyUnpassedSubjects() {
     return this.http.get<Subject[]>('/api/subjects/me/unpassed');
   }
