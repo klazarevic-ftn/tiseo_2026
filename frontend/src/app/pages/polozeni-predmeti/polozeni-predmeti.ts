@@ -1,10 +1,12 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { Grading, type PublishedGrade } from '../../services/grading';
+import { TableModule } from 'primeng/table';
 
 @Component({
   selector: 'app-polozeni-predmeti',
   templateUrl: './polozeni-predmeti.html',
   styleUrl: './polozeni-predmeti.scss',
+  imports: [TableModule],
 })
 export class PolozeniPredmeti implements OnInit {
   private grading = inject(Grading);

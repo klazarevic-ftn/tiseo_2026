@@ -3,26 +3,27 @@
 @if (error()) {
   <p>Učitavanje nepoloženih predmeta nije uspelo.</p>
 } @else if (subjects(); as items) {
-  <table>
-    <thead>
-    <tr>
-      <th scope="col">Predmet</th>
-      <th scope="col">Godina studija</th>
-      <th scope="col">ESPB</th>
-    </tr>
-    </thead>
-    <tbody>
-      @for (subject of items; track $index) {
-        <tr>
-          <td>{{ subject.name }}</td>
-          <td>{{ subject.studyYear }}</td>
-          <td>{{ subject.ects }}</td>
-        </tr>
-      } @empty {
-        <tr><td colspan="3">Nema nepoloženih predmeta.</td></tr>
-      }
-    </tbody>
-  </table>
+  <p-table [value]="items" [showGridlines]="true">
+    <ng-template #header>
+      <tr>
+        <th scope="col">Predmet</th>
+        <th scope="col">Godina studija</th>
+        <th scope="col">ESPB</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-subject>
+      <tr>
+        <td>{{ subject.name }}</td>
+        <td>{{ subject.studyYear }}</td>
+        <td>{{ subject.ects }}</td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr><td colspan="3">Nema nepoloženih predmeta.</td></tr>
+    </ng-template>
+  </p-table>
 } @else {
   <p>Učitavanje…</p>
 }

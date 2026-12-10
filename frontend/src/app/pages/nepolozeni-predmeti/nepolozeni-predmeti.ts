@@ -1,10 +1,12 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { Curriculum, type Subject } from '../../services/curriculum';
+import { TableModule } from 'primeng/table';
 
 @Component({
   selector: 'app-nepolozeni-predmeti',
   templateUrl: './nepolozeni-predmeti.html',
   styleUrl: './nepolozeni-predmeti.scss',
+  imports: [TableModule],
 })
 export class NepolozeniPredmeti implements OnInit {
   private curriculum = inject(Curriculum);

@@ -3,24 +3,25 @@
 @if (error()) {
   <p>Učitavanje položenih predmeta nije uspelo.</p>
 } @else if (grades(); as items) {
-  <table>
-    <thead>
-    <tr>
-      <th scope="col">Predmet</th>
-      <th scope="col">Ocena</th>
-    </tr>
-    </thead>
-    <tbody>
-      @for (grade of items; track grade.id) {
-        <tr>
-          <td>{{ grade.subjectName }}</td>
-          <td>{{ grade.value }}</td>
-        </tr>
-      } @empty {
-        <tr><td colspan="2">Nema položenih predmeta.</td></tr>
-      }
-    </tbody>
-  </table>
+  <p-table [value]="items" [showGridlines]="true">
+    <ng-template #header>
+      <tr>
+        <th scope="col">Predmet</th>
+        <th scope="col">Ocena</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-grade>
+      <tr>
+        <td>{{ grade.subjectName }}</td>
+        <td>{{ grade.value }}</td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr><td colspan="2">Nema položenih predmeta.</td></tr>
+    </ng-template>
+  </p-table>
 } @else {
   <p>Učitavanje…</p>
 }
