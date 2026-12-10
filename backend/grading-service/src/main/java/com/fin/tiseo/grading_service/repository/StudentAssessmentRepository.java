@@ -15,4 +15,7 @@ public interface StudentAssessmentRepository
 
     Optional<StudentAssessment> findByStudentIdAndAssessment_Id(
             Long studentId, Long assessmentId);
+
+    @EntityGraph(attributePaths = "assessment")
+    List<StudentAssessment> findByAssessment_Id(Long assessmentId);
 }

@@ -22,7 +22,7 @@ public class StudentAssessmentController {
     private final StudentAssessmentService service;
     private final CurriculumClient curriculum;
 
-    @GetMapping
+    @GetMapping(params = {"studentId", "!assessmentId"})
     public List<StudentAssessment> findByStudentAndSubject(
             @RequestParam("studentId") Long studentId,
             @RequestParam("subjectId") Long subjectId,
@@ -30,6 +30,16 @@ public class StudentAssessmentController {
     ) {
         checkAccess(subjectId, authentication);
         return service.findByStudentAndSubject(studentId, subjectId);
+    }
+
+    @GetMapping(params = {"assessmentId", "!studentId"})
+    public List<StudentAssessment> findByAssessment(
+            @RequestParam("subjectId") Long subjectId,
+            @RequestParam("assessmentId") Long assessmentId,
+            JwtAuthenticationToken authentication
+    ) {
+        checkAccess(subjectId, authentication);
+        return service.findByAssessment(subjectId, assessmentId);
     }
 
     @PostMapping

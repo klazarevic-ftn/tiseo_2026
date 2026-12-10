@@ -25,11 +25,7 @@ public class StudentAssessmentService {
     public StudentAssessment create(
             Long studentId, Long subjectId, Long assessmentId, Integer points
     ) {
-        Assessment assessment = assessments.findById(assessmentId)
-                .filter(item -> item.getSubjectId().equals(subjectId))
-                .filter(item -> item.getType() != AssessmentType.EXAM)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Obaveza nije pronađena za ovaj predmet."));
+        Assessment assessment = findCourseworkAssessment(subjectId, assessmentId);
 
         if (points > assessment.getMaxPoints()) {
             throw new ResponseStatusException(
@@ -43,5 +39,18 @@ public class StudentAssessmentService {
         result.setAssessment(assessment);
         result.setPoints(points);
         return repository.save(result);
+    }
+
+    public List<StudentAssessment> findByAssessment(Long subjectId, Long assessmentId) {
+        Assessment assessment = findCourseworkAssessment(subjectId, assessmentId);
+        return repository.findByAssessment_Id(assessment.getId());
+    }
+
+    private Assessment findCourseworkAssessment(Long subjectId, Long assessmentId) {
+        return assessments.findById(assessmentId)
+                .filter(assessment -> assessment.getSubjectId().equals(subjectId))
+                .filter(assessment -> assessment.getType() != AssessmentType.EXAM)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Obaveza nije pronađena za ovaj predmet."));
     }
 }

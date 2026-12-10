@@ -9,6 +9,8 @@ export interface Assessment {
   minPoints: number;
 }
 
+export type CourseworkType = Exclude<Assessment['type'], 'EXAM'>;
+
 export interface StudentAssessment {
   id: number;
   studentId: number;
@@ -32,6 +34,20 @@ export class Grading {
   getAssessments(subjectId: number) {
     return this.http.get<Assessment[]>('/api/assessments', {
       params: { subjectId },
+    });
+  }
+
+  getAssessmentResults(subjectId: number, assessmentId: number) {
+    return this.http.get<StudentAssessment[]>('/api/student-assessments', {
+      params: { subjectId, assessmentId },
+    });
+  }
+
+  createCourseworkAssessment(subjectId: number, type: CourseworkType, maxPoints: number) {
+    return this.http.post<Assessment>('/api/assessments', {
+      subjectId,
+      type,
+      maxPoints,
     });
   }
 

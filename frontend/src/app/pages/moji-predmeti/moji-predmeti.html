@@ -37,39 +37,72 @@
 
 
 @if (selectedSubject(); as subject) {
-  <h2>Studenti — {{ subject.name }}</h2>
+  <h2>{{ subject.name }}</h2>
 
   @if (rosterError()) {
-    <p>Učitavanje studenata nije uspelo.</p>
+    <p>Učitavanje podataka za predmet nije uspelo.</p>
   } @else if (students(); as roster) {
-    <table class="subjects-table">
-      <thead>
-      <tr>
-        <th scope="col">Indeks</th>
-        <th scope="col">Prezime</th>
-        <th scope="col">Ime</th>
-        <th scope="col">Obaveze</th>
-      </tr>
-      </thead>
-      <tbody>
-        @for (student of roster; track student.id) {
-          <tr>
-            <td>{{ student.index }}</td>
-            <td>{{ student.lastName }}</td>
-            <td>{{ student.firstName }}</td>
-            <td>
-              <button type="button" (click)="openAssessments(student)">
-                Obaveze
-              </button>
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="4">Nema upisanih studenata.</td>
-          </tr>
+    <p-tabs
+      [value]="activeAssessment()?.id"
+      (valueChange)="onAssessmentTabChange($event)"
+    >
+      <p-tablist>
+        @for (assessment of courseworkAssessments(); track assessment.id) {
+          <p-tab [value]="assessment.id">
+            {{ $index + 1 }}. {{ assessmentLabels[assessment.type] }}
+          </p-tab>
         }
-      </tbody>
-    </table>
+
+        <button type="button" aria-label="Dodaj obavezu" (click)="openCourseworkForm()">
+          +
+        </button>
+      </p-tablist>
+
+      <p-tabpanels>
+        @for (assessment of courseworkAssessments(); track assessment.id) {
+          <p-tabpanel [value]="assessment.id">
+            @if (activeAssessment()?.id === assessment.id) {
+              <p><strong>Maksimalan broj poena:</strong> {{ assessment.maxPoints }}</p>
+
+              @if (tabError()) {
+                <p>Učitavanje poena nije uspelo.</p>
+              } @else if (tabResults() === null) {
+                <p>Učitavanje…</p>
+              } @else {
+                <table class="subjects-table">
+                  <thead>
+                  <tr>
+                    <th scope="col">Indeks</th>
+                    <th scope="col">Prezime i ime</th>
+                    <th scope="col">Poeni</th>
+                    <th scope="col">Obaveze</th>
+                  </tr>
+                  </thead>
+                  <tbody>
+                    @for (student of roster; track student.id) {
+                      <tr>
+                        <td>{{ student.index }}</td>
+                        <td>{{ student.lastName }} {{ student.firstName }}</td>
+                        <td>{{ tabPointsByStudent().get(student.id) ?? '—' }}</td>
+                        <td>
+                          <button type="button" (click)="openAssessments(student)">
+                            Sve obaveze
+                          </button>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="4">Nema upisanih studenata.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            }
+          </p-tabpanel>
+        } @empty {
+          <p>Nema definisanih obaveza.</p>
+        }
+      </p-tabpanels>
+    </p-tabs>
   } @else {
     <p>Učitavanje…</p>
   }
@@ -84,10 +117,6 @@
     <p role="alert">{{ message }}</p>
   }
 
-  @if (publishedGrade(); as grade) {
-    <p role="status">Objavljena ocena: <strong>{{ grade }}</strong></p>
-  }
-
   @if (assessmentError()) {
     <p>Učitavanje obaveza nije uspelo.</p>
   } @else if (assessmentDetails(); as details) {
@@ -96,80 +125,78 @@
       <tr>
         <th scope="col">Obaveza</th>
         <th scope="col">Maksimum</th>
-        <th scope="col">Minimum</th>
         <th scope="col">Osvojeni poeni</th>
       </tr>
       </thead>
       <tbody>
         @for (assessment of details.assessments; track assessment.id) {
           <tr>
-            <td>{{ assessmentLabels[assessment.type] }}</td>
+            <td>{{ $index + 1 }}. {{ assessmentLabels[assessment.type] }}</td>
             <td>{{ assessment.maxPoints }}</td>
-            <td>{{ assessment.type === 'EXAM' ? assessment.minPoints : '—' }}</td>
             <td>
-              @if (assessment.type === 'EXAM') {
-                @for (result of resultsFor(assessment.id); track result.id) {
-                  <div>
-                    <input
-                      #examPointsInput
-                      type="number"
-                      min="0"
-                      step="1"
-                      [max]="assessment.maxPoints"
-                      [value]="result.graded ? result.points.toString() : ''"
-                      aria-label="Poeni sa ispita"
-                    >
+              @let result = resultsFor(assessment.id)[0];
 
-                    <button
-                      type="button"
-                      [disabled]="assessmentSaving()"
-                      (click)="saveExamPoints(result, examPointsInput.value)"
-                    >
-                      Sačuvaj poene
-                    </button>
+              <input
+                #pointsInput
+                type="number"
+                min="0"
+                step="1"
+                [max]="assessment.maxPoints"
+                [value]="result ? result.points.toString() : ''"
+                [attr.aria-label]="'Poeni za ' + assessmentLabels[assessment.type]"
+              >
 
-                    <button
-                      type="button"
-                      [disabled]="assessmentSaving() || !result.graded"
-                      (click)="publishExamGrade(result)"
-                    >
-                      Objavi ocenu
-                    </button>
-                  </div>
-                } @empty {
-                  Nema evidentiranih polaganja.
-                }
-              } @else {
-                @let result = resultsFor(assessment.id)[0];
-
-                <input
-                  #pointsInput
-                  type="number"
-                  min="0"
-                  step="1"
-                  [max]="assessment.maxPoints"
-                  [value]="result ? result.points.toString() : ''"
-                  [attr.aria-label]="'Poeni za ' + assessmentLabels[assessment.type]"
-                >
-
-                <button
-                  type="button"
-                  [disabled]="assessmentSaving()"
-                  (click)="saveCourseworkPoints(assessment, pointsInput.value)"
-                >
-                  Sačuvaj
-                </button>
-              }
+              <button
+                type="button"
+                [disabled]="assessmentSaving()"
+                (click)="saveCourseworkPoints(assessment, pointsInput.value)"
+              >
+                Sačuvaj
+              </button>
             </td>
           </tr>
         } @empty {
-          <tr>
-            <td colspan="4">Nema definisanih obaveza.</td>
-          </tr>
+          <tr><td colspan="3">Nema definisanih obaveza.</td></tr>
         }
       </tbody>
     </table>
   } @else {
     <p>Učitavanje…</p>
   }
+</app-modal>
+
+<app-modal
+  title="Nova obaveza"
+  [visible]="courseworkFormVisible()"
+  (visibleChange)="courseworkFormVisible.set($event)"
+>
+  <form (ngSubmit)="createCourseworkAssessment()">
+    <p>
+      <label for="coursework-type">Vrsta obaveze</label>
+      <select id="coursework-type" name="type" [(ngModel)]="courseworkForm.type">
+        @for (type of courseworkTypes; track type) {
+          <option [ngValue]="type">{{ assessmentLabels[type] }}</option>
+        }
+      </select>
+    </p>
+
+    <p>
+      <label for="coursework-max">Maksimalan broj poena</label>
+      <input
+        id="coursework-max"
+        name="maxPoints"
+        type="number"
+        min="1"
+        step="1"
+        required
+        [(ngModel)]="courseworkForm.maxPoints"
+      >
+    </p>
+
+    @if (courseworkFormError(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+
+    <button type="submit" [disabled]="courseworkSaving()">Sačuvaj</button>
+  </form>
 </app-modal>
