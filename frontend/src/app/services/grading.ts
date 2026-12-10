@@ -25,6 +25,8 @@ export interface PublishedGrade {
   subjectId: number;
   subjectName: string;
   value: number;
+  passedOn: string | null;
+  professorName: string | null;
 }
 
 @Service()

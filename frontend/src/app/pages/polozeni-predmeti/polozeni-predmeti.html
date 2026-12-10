@@ -7,6 +7,8 @@
     <ng-template #header>
       <tr>
         <th scope="col">Predmet</th>
+        <th scope="col">Datum polaganja</th>
+        <th scope="col">Profesor</th>
         <th scope="col">Ocena</th>
       </tr>
     </ng-template>
@@ -14,6 +16,8 @@
     <ng-template #body let-grade>
       <tr>
         <td>{{ grade.subjectName }}</td>
+        <td>{{ (grade.passedOn | date:'dd.MM.yyyy.') ?? '—' }}</td>
+        <td>{{ grade.professorName ?? '—' }}</td>
         <td>{{ grade.value }}</td>
       </tr>
     </ng-template>
