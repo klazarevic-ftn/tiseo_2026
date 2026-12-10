@@ -23,6 +23,7 @@ public class GradeService {
     private final ExamAttemptRepository examAttempts;
     private final StudentAssessmentRepository studentAssessments;
     private final UserClient users;
+    private final SchedulingClient scheduling;
 
     public List<Grade> findMyPassedGrades(Jwt jwt) {
         return repository.findByStudentIdInAndValueGreaterThanEqual(
@@ -30,11 +31,25 @@ public class GradeService {
     }
 
     @Transactional
-    public Grade publish(Long subjectId, Long attemptId, String subjectName) {
+    public Grade publish(
+            Long subjectId, Long attemptId, String subjectName,
+            Jwt jwt, boolean administrator
+    ) {
         ExamAttempt attempt = examAttempts.findById(attemptId)
                 .filter(item -> item.getAssessment().getSubjectId().equals(subjectId))
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Polaganje ispita nije pronađeno."));
+
+        SchedulingClient.ExamDetails exam = scheduling.findExam(attempt.getExamId(), jwt);
+
+        if (exam == null || !subjectId.equals(exam.subjectId())
+                || exam.teachingStaffId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Ispit nema ispravne podatke o predmetu ili profesoru.");
+        }
+
+        String professorName = users.findProfessorName(
+                exam.teachingStaffId(), jwt, administrator);
 
         if (!attempt.isGraded()) {
             throw new ResponseStatusException(
@@ -61,6 +76,10 @@ public class GradeService {
         grade.setSubjectId(subjectId);
         grade.setSubjectName(subjectName);
         grade.setValue(value);
+
+        grade.setPassedOn(value >= 6 ? exam.startTime().toLocalDate() : null);
+        grade.setProfessorName(professorName);
+
         return repository.save(grade);
     }
 }
