@@ -1,39 +1,61 @@
 <h1>Profil</h1>
 
 @if (profile(); as data) {
-  <p><strong>Ime:</strong> {{ data.user.firstName }}</p>
-  <p><strong>Prezime:</strong> {{ data.user.lastName }}</p>
-  <p><strong>Email:</strong> {{ data.user.email }}</p>
+  <table class="profile-table">
+    <tbody>
+    <tr>
+      <th scope="row">Ime</th>
+      <td>{{ data.user.firstName }}</td>
+    </tr>
+    <tr>
+      <th scope="row">Prezime</th>
+      <td>{{ data.user.lastName }}</td>
+    </tr>
+    <tr>
+      <th scope="row">Email</th>
+      <td>{{ data.user.email }}</td>
+    </tr>
 
-  @for (student of data.students; track student.id) {
-    <p><strong>Broj indeksa:</strong> {{ student.index }}</p>
+      @for (student of data.students; track student.id) {
+        <tr>
+          <th scope="row">Broj indeksa</th>
+          <td>{{ student.index }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Studijski program</th>
+          <td>
+            @if (enrollmentError()) {
+              Podaci o upisu nisu dostupni.
+            } @else if (enrollments() === null) {
+              Učitavanje…
+            } @else {
+              @for (enrollment of enrollmentsFor(student.id); track enrollment.id) {
+                <div>{{ enrollment.studyProgram.name }}</div>
+              } @empty {
+                Nema evidentiranog upisa.
+              }
+            }
+          </td>
+        </tr>
 
-    @if (enrollmentError()) {
-      <p><strong>Studijski program:</strong> Podaci o upisu nisu dostupni.</p>
-    } @else if (enrollments() === null) {
-      <p><strong>Studijski program:</strong> Učitavanje…</p>
-    } @else {
-      @for (enrollment of enrollmentsFor(student.id); track enrollment.id) {
-        <p><strong>Studijski program:</strong> {{ enrollment.studyProgram.name }}</p>
-      } @empty {
-        <p><strong>Studijski program:</strong> Nema evidentiranog upisa.</p>
+        @let balance = balances()[student.id];
+        <tr>
+          <th scope="row">Raspoloživa sredstva</th>
+          <td>
+            @if (balance === undefined) {
+              Učitavanje…
+            } @else if (balance === null) {
+              Stanje nije dostupno.
+            } @else {
+              {{ balance | number:'1.2-2':'en-US' }} RSD
+            }
+          </td>
+        </tr>
       }
-    }
-
-    @let balance = balances()[student.id];
-    <p>
-      <strong>Raspoloživa sredstva:</strong>
-      @if (balance === undefined) {
-        Učitavanje…
-      } @else if (balance === null) {
-        Stanje nije dostupno.
-      } @else {
-        {{ balance | number:'1.2-2':'en-US' }} RSD
-      }
-    </p>
-  }
+    </tbody>
+  </table>
 } @else if (error()) {
   <p>{{ error() }}</p>
 } @else {
-  <p>Učitavanje...</p>
+  <p>Učitavanje…</p>
 }

@@ -1,0 +1,18 @@
+.profile-table {
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.35rem 0;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  th {
+    padding-inline-end: 1.25rem;
+  }
+
+  td {
+    overflow-wrap: anywhere;
+  }
+}
