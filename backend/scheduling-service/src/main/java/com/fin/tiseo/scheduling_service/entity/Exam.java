@@ -14,4 +14,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class Exam extends ScheduledItem {
+
+    @Column(name = "teaching_staff_id")
+    private Long teachingStaffId;
+
 }

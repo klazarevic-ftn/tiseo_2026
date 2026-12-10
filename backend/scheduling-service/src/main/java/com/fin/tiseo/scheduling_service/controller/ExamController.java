@@ -1,9 +1,27 @@
 package com.fin.tiseo.scheduling_service.controller;
 
 import com.fin.tiseo.scheduling_service.service.ExamService;
+import com.fin.tiseo.scheduling_service.service.ExamService.ExamDetails;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.fin.tiseo.scheduling_service.entity.Exam;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.RequestParam;
+import com.fin.tiseo.scheduling_service.service.ExamScheduleService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import java.time.LocalDate;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/exams")
@@ -11,4 +29,41 @@ import org.springframework.web.bind.annotation.RestController;
 public class ExamController {
 
     private final ExamService service;
+    private final ExamScheduleService scheduler;
+
+    @GetMapping("/{id}")
+    public ExamDetails findById(@PathVariable("id") Long id) {
+        return service.findById(id);
+    }
+
+    @GetMapping
+    public List<Exam> findByRoom(
+            @RequestParam("roomId") Long roomId,
+            @RequestParam("from")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
+            @RequestParam("to")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to
+    ) {
+        return service.findByRoom(roomId, from, to);
+    }
+
+    @PostMapping("/generate")
+    public ExamScheduleService.ScheduleResult generate(
+            @Valid @RequestBody GenerateRequest request,
+            JwtAuthenticationToken authentication
+    ) {
+        if (request.to().isBefore(request.from())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Krajnji datum mora biti na ili posle početnog.");
+        }
+
+        return scheduler.generate(
+                request.from(), request.to(), request.semester(), authentication.getToken());
+    }
+
+    public record GenerateRequest(
+            @NotNull LocalDate from,
+            @NotNull LocalDate to,
+            @NotNull @Pattern(regexp = "WINTER|SUMMER") String semester
+    ) {}
 }

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "grades")
@@ -39,4 +40,10 @@ public class Grade {
     @NotNull
     @Positive
     private Long subjectId;
+
+    @Column(name = "passed_on")
+    private LocalDate passedOn;
+
+    @Column(name = "professor_name")
+    private String professorName;
 }
