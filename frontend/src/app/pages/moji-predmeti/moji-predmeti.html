@@ -79,4 +79,97 @@
   [title]="assessmentTitle()"
   [visible]="assessmentVisible()"
   (visibleChange)="assessmentVisible.set($event)"
-></app-modal>
+>
+  @if (assessmentSaveError(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+
+  @if (publishedGrade(); as grade) {
+    <p role="status">Objavljena ocena: <strong>{{ grade }}</strong></p>
+  }
+
+  @if (assessmentError()) {
+    <p>Učitavanje obaveza nije uspelo.</p>
+  } @else if (assessmentDetails(); as details) {
+    <table class="subjects-table">
+      <thead>
+      <tr>
+        <th scope="col">Obaveza</th>
+        <th scope="col">Maksimum</th>
+        <th scope="col">Minimum</th>
+        <th scope="col">Osvojeni poeni</th>
+      </tr>
+      </thead>
+      <tbody>
+        @for (assessment of details.assessments; track assessment.id) {
+          <tr>
+            <td>{{ assessmentLabels[assessment.type] }}</td>
+            <td>{{ assessment.maxPoints }}</td>
+            <td>{{ assessment.type === 'EXAM' ? assessment.minPoints : '—' }}</td>
+            <td>
+              @if (assessment.type === 'EXAM') {
+                @for (result of resultsFor(assessment.id); track result.id) {
+                  <div>
+                    <input
+                      #examPointsInput
+                      type="number"
+                      min="0"
+                      step="1"
+                      [max]="assessment.maxPoints"
+                      [value]="result.graded ? result.points.toString() : ''"
+                      aria-label="Poeni sa ispita"
+                    >
+
+                    <button
+                      type="button"
+                      [disabled]="assessmentSaving()"
+                      (click)="saveExamPoints(result, examPointsInput.value)"
+                    >
+                      Sačuvaj poene
+                    </button>
+
+                    <button
+                      type="button"
+                      [disabled]="assessmentSaving() || !result.graded"
+                      (click)="publishExamGrade(result)"
+                    >
+                      Objavi ocenu
+                    </button>
+                  </div>
+                } @empty {
+                  Nema evidentiranih polaganja.
+                }
+              } @else {
+                @let result = resultsFor(assessment.id)[0];
+
+                <input
+                  #pointsInput
+                  type="number"
+                  min="0"
+                  step="1"
+                  [max]="assessment.maxPoints"
+                  [value]="result ? result.points.toString() : ''"
+                  [attr.aria-label]="'Poeni za ' + assessmentLabels[assessment.type]"
+                >
+
+                <button
+                  type="button"
+                  [disabled]="assessmentSaving()"
+                  (click)="saveCourseworkPoints(assessment, pointsInput.value)"
+                >
+                  Sačuvaj
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4">Nema definisanih obaveza.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p>Učitavanje…</p>
+  }
+</app-modal>

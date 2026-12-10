@@ -1,0 +1,66 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Service } from '@angular/core';
+
+export interface Assessment {
+  id: number;
+  subjectId: number;
+  type: 'PROJECT' | 'PRESENTATION' | 'PAPER' | 'TEST' | 'EXAM';
+  maxPoints: number;
+  minPoints: number;
+}
+
+export interface StudentAssessment {
+  id: number;
+  studentId: number;
+  assessment: Assessment;
+  points: number;
+  graded?: boolean;
+}
+
+export interface PublishedGrade {
+  id: number;
+  studentId: number;
+  subjectId: number;
+  subjectName: string;
+  value: number;
+}
+
+@Service()
+export class Grading {
+  private http = inject(HttpClient);
+
+  getAssessments(subjectId: number) {
+    return this.http.get<Assessment[]>('/api/assessments', {
+      params: { subjectId },
+    });
+  }
+
+  getStudentAssessments(studentId: number, subjectId: number) {
+    return this.http.get<StudentAssessment[]>('/api/student-assessments', {
+      params: { studentId, subjectId },
+    });
+  }
+
+  saveCourseworkPoints(studentId: number, subjectId: number, assessmentId: number, points: number) {
+    return this.http.post<StudentAssessment>('/api/student-assessments', {
+      studentId,
+      subjectId,
+      assessmentId,
+      points,
+    });
+  }
+
+  saveExamPoints(attemptId: number, subjectId: number, points: number) {
+    return this.http.put<void>(`/api/exam-attempts/${attemptId}/points`, {
+      subjectId,
+      points,
+    });
+  }
+
+  publishGrade(attemptId: number, subjectId: number, subjectName: string) {
+    return this.http.put<PublishedGrade>(`/api/grades/attempts/${attemptId}/publish`, {
+      subjectId,
+      subjectName,
+    });
+  }
+}
