@@ -34,9 +34,4 @@ public class StudentAssessment {
     @JoinColumn(name = "assessment_id", nullable = false)
     @NotNull
     private Assessment assessment;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "grade_id", nullable = false)
-    @NotNull
-    private Grade grade;
 }

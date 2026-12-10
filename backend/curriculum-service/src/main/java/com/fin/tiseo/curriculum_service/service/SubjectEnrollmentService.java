@@ -8,13 +8,16 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.util.Set;
+import org.springframework.security.oauth2.jwt.Jwt;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class SubjectEnrollmentService {
 
     private final SubjectEnrollmentRepository repository;
+    private final UserClient users;
+    private final GradeClient grades;
 
     public List<Long> findStudentIds(Long subjectId) {
         return repository.findBySubjectId(subjectId).stream()
@@ -25,6 +28,16 @@ public class SubjectEnrollmentService {
     public List<Subject> findSubjects(Long studentId) {
         return repository.findByStudentId(studentId).stream()
                 .map(SubjectEnrollment::getSubject)
+                .toList();
+    }
+
+    public List<Subject> findMyUnpassedSubjects(Jwt jwt) {
+        Set<GradeClient.PassedGrade> passed = Set.copyOf(grades.findMyPassedGrades(jwt));
+
+        return users.currentStudentIds(jwt).stream()
+                .flatMap(studentId -> findSubjects(studentId).stream()
+                        .filter(subject -> !passed.contains(
+                                new GradeClient.PassedGrade(studentId, subject.getId()))))
                 .toList();
     }
 }

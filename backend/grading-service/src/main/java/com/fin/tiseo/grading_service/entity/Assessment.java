@@ -20,6 +20,10 @@ public class Assessment {
     private Long id;
 
     @Column(nullable = false)
+    @PositiveOrZero
+    private int minPoints;
+
+    @Column(nullable = false)
     @NotNull
     @Positive
     private Integer maxPoints;

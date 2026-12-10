@@ -9,6 +9,8 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import com.fin.tiseo.curriculum_service.service.SubjectEnrollmentService;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 @RestController
 @RequestMapping("/api/subjects")
@@ -16,12 +18,18 @@ import org.springframework.web.bind.annotation.*;
 public class SubjectController {
 
     private final SubjectService service;
+    private final SubjectEnrollmentService subjectEnrollments;
 
     @GetMapping
     public List<Subject> findByStudyProgramId(
             @RequestParam("studyProgramId") Long studyProgramId
     ) {
         return service.findByStudyProgramId(studyProgramId);
+    }
+
+    @GetMapping("/me/unpassed")
+    public List<Subject> findMyUnpassedSubjects(JwtAuthenticationToken authentication) {
+        return subjectEnrollments.findMyUnpassedSubjects(authentication.getToken());
     }
 
     @PostMapping

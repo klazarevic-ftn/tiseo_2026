@@ -32,6 +32,8 @@ public class SecurityConfig {
                         .hasRole("STUDENT")
                         .requestMatchers(HttpMethod.GET, "/api/teaching-assignments/me")
                         .hasRole("STAFF")
+                        .requestMatchers(HttpMethod.GET, "/api/subjects/me/unpassed")
+                        .hasRole("STUDENT")
                         .requestMatchers("/api/**").hasRole("ADMINISTRATOR")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth

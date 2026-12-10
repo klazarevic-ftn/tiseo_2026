@@ -41,6 +41,13 @@ export interface TeachingAssignment {
   subject: Subject;
 }
 
+export interface StudentSummary {
+  id: number;
+  index: string;
+  firstName: string;
+  lastName: string;
+}
+
 @Service()
 export class Curriculum {
   private http = inject(HttpClient);
@@ -51,6 +58,12 @@ export class Curriculum {
 
   getMyTeachingAssignments() {
     return this.http.get<TeachingAssignment[]>('/api/teaching-assignments/me');
+  }
+
+  getStudentsForSubject(subjectId: number) {
+    return this.http.get<StudentSummary[]>(
+      `/api/enrollments/subject/${subjectId}/students`
+    );
   }
 
   getTeachingAssignments(subjectId: number) {

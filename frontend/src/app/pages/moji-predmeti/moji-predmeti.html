@@ -17,7 +17,11 @@
     <tbody>
       @for (assignment of items; track assignment.id) {
         <tr>
-          <td>{{ assignment.subject.name }}</td>
+          <td>
+            <button type="button" (click)="openRoster(assignment.subject)">
+              {{ assignment.subject.name }}
+            </button>
+          </td>
           <td>{{ assignment.subject.studyProgram.name }}</td>
           <td>{{ assignment.subject.semester === 'WINTER' ? 'Zimski' : 'Letnji' }}</td>
           <td>{{ roleLabels[assignment.role] }}</td>
@@ -30,3 +34,49 @@
 } @else {
   <p>Učitavanje…</p>
 }
+
+
+@if (selectedSubject(); as subject) {
+  <h2>Studenti — {{ subject.name }}</h2>
+
+  @if (rosterError()) {
+    <p>Učitavanje studenata nije uspelo.</p>
+  } @else if (students(); as roster) {
+    <table class="subjects-table">
+      <thead>
+      <tr>
+        <th scope="col">Indeks</th>
+        <th scope="col">Prezime</th>
+        <th scope="col">Ime</th>
+        <th scope="col">Obaveze</th>
+      </tr>
+      </thead>
+      <tbody>
+        @for (student of roster; track student.id) {
+          <tr>
+            <td>{{ student.index }}</td>
+            <td>{{ student.lastName }}</td>
+            <td>{{ student.firstName }}</td>
+            <td>
+              <button type="button" (click)="openAssessments(student)">
+                Obaveze
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4">Nema upisanih studenata.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p>Učitavanje…</p>
+  }
+}
+
+<app-modal
+  [title]="assessmentTitle()"
+  [visible]="assessmentVisible()"
+  (visibleChange)="assessmentVisible.set($event)"
+></app-modal>

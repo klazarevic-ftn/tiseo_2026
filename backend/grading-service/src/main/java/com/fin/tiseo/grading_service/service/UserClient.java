@@ -1,0 +1,38 @@
+package com.fin.tiseo.grading_service.service;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+@Component
+public class UserClient {
+
+    private final RestClient client;
+
+    public UserClient(@Value("${services.user.url}") String url) {
+        this.client = RestClient.builder().baseUrl(url).build();
+    }
+
+    public List<Long> currentStudentIds(Jwt jwt) {
+        RestClient.RequestHeadersSpec<?> request =
+                client.get().uri("/api/users/me");
+
+        request.headers(headers -> headers.setBearerAuth(jwt.getTokenValue()));
+
+        Profile profile = request.retrieve().body(Profile.class);
+        if (profile == null || profile.students() == null) {
+            return List.of();
+        }
+
+        return profile.students().stream().map(Student::id).toList();
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Profile(List<Student> students) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Student(Long id) {}
+}
