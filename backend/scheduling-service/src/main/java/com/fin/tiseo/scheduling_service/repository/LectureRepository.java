@@ -15,4 +15,6 @@ public interface LectureRepository extends JpaRepository<Lecture, Long> {
     @EntityGraph(attributePaths = "room")
     List<Lecture> findByStartTimeLessThanAndEndTimeGreaterThan(
             LocalDateTime windowEnd, LocalDateTime windowStart);
+
+    boolean existsBySubjectIdIn(List<Long> subjectIds);
 }

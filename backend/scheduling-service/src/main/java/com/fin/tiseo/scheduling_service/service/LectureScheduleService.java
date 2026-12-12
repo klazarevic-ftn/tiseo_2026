@@ -17,10 +17,12 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -49,6 +51,8 @@ public class LectureScheduleService {
                 .filter(monday -> !monday.plusDays(4).isBefore(from))
                 .toList();
 
+        List<Long> semesterSubjectIds = new ArrayList<>();
+
         for (var program : curriculum.findPrograms(jwt)) {
             for (var subject : curriculum.findSubjects(program.id(), jwt)) {
                 Cohort cohort = new Cohort(program.id(), subject.studyYear());
@@ -57,6 +61,8 @@ public class LectureScheduleService {
                 if (!semester.equals(subject.semester())) {
                     continue;
                 }
+
+                semesterSubjectIds.add(subject.id());
 
                 var professors = curriculum.findAssignments(subject.id(), jwt).stream()
                         .filter(assignment -> "PROF".equals(assignment.role()))
@@ -69,6 +75,12 @@ public class LectureScheduleService {
                     unscheduled.add(subject.name() + " — predmet mora imati jednog profesora.");
                 }
             }
+        }
+
+        if (!semesterSubjectIds.isEmpty() && lectures.existsBySubjectIdIn(semesterSubjectIds)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Raspored za ovaj semestar je već generisan.");
         }
 
         for (Course course : courses.values()) {
