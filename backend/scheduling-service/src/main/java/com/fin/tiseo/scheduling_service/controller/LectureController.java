@@ -1,20 +1,21 @@
 package com.fin.tiseo.scheduling_service.controller;
 
 import com.fin.tiseo.scheduling_service.entity.Lecture;
-import com.fin.tiseo.scheduling_service.service.LectureService;
-import java.time.LocalDateTime;
-import java.util.List;
-import lombok.RequiredArgsConstructor;
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.web.bind.annotation.*;
 import com.fin.tiseo.scheduling_service.service.LectureScheduleService;
+import com.fin.tiseo.scheduling_service.service.LectureService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
-import org.springframework.http.HttpStatus;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/lectures")
@@ -35,23 +36,46 @@ public class LectureController {
         return service.findByRoom(roomId, from, to);
     }
 
+    @GetMapping("/by-program")
+    public List<Lecture> findByProgram(
+            @RequestParam("programId") Long programId,
+            @RequestParam("studyYear") Integer studyYear,
+            @RequestParam("semester") String semester,
+            JwtAuthenticationToken authentication
+    ) {
+        return service.findByProgram(programId, studyYear, semester, authentication.getToken());
+    }
+
     @PostMapping("/generate")
     public LectureScheduleService.ScheduleResult generate(
             @Valid @RequestBody GenerateRequest request,
             JwtAuthenticationToken authentication
     ) {
-        if (request.to().isBefore(request.from())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Krajnji datum mora biti na ili posle početnog.");
+        LocalDate today = LocalDate.now(ZoneId.of("Europe/Belgrade"));
+        int year = today.getYear();
+        int academicYear = today.isBefore(LocalDate.of(year, 10, 1)) ? year - 1 : year;
+        boolean winter = "WINTER".equals(request.semester());
+
+        LocalDate semesterStart = winter
+                ? LocalDate.of(academicYear, 10, 1)
+                : LocalDate.of(academicYear + 1, 2, 15);
+        LocalDate semesterEnd = winter
+                ? LocalDate.of(academicYear + 1, 2, 15)
+                : LocalDate.of(academicYear + 1, 6, 1);
+
+        if (!today.isBefore(semesterEnd)) {
+            semesterStart = semesterStart.plusYears(1);
+            semesterEnd = semesterEnd.plusYears(1);
         }
 
-        return scheduler.generate(
-                request.from(), request.to(), request.semester(), authentication.getToken());
+        LocalDate from = semesterStart.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
+        LocalDate to = semesterEnd.minusDays(1)
+                .with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY));
+
+        return scheduler.generate(from, to, request.semester(), authentication.getToken());
     }
 
     public record GenerateRequest(
-            @NotNull LocalDate from,
-            @NotNull LocalDate to,
             @NotNull @Pattern(regexp = "WINTER|SUMMER") String semester
     ) {}
 }
