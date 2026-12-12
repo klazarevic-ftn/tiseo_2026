@@ -36,7 +36,7 @@ export class App implements OnInit {
     studije: true,
     ispiti: true,
     administracija: true,
-    ostalo: true
+    ostalo: true,
   };
   menuItems: MenuItem[] = [
     {
@@ -52,6 +52,11 @@ export class App implements OnInit {
         {
           label: 'Studijski programi i predmeti',
           routerLink: '/studije',
+          visible: keycloak.hasRealmRole('ADMINISTRATOR'),
+        },
+        {
+          label: 'Raspored nastave',
+          routerLink: '/raspored-i-realizacija',
           visible: keycloak.hasRealmRole('ADMINISTRATOR'),
         },
       ],
@@ -123,7 +128,7 @@ export class App implements OnInit {
             });
           },
         },
-      ]
+      ],
     },
   ];
 

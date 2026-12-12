@@ -7,6 +7,7 @@ import { MojiPredmeti } from './pages/moji-predmeti/moji-predmeti';
 import { PolozeniPredmeti } from './pages/polozeni-predmeti/polozeni-predmeti';
 import { NepolozeniPredmeti } from './pages/nepolozeni-predmeti/nepolozeni-predmeti';
 import { NoviKorisnik } from './pages/novi-korisnik/novi-korisnik';
+import { RasporedIRealizacija } from './pages/raspored-i-realizacija/raspored-i-realizacija';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'profil', pathMatch: 'full' },
@@ -18,4 +19,5 @@ export const routes: Routes = [
   { path: 'ispiti/polozeni', component: PolozeniPredmeti },
   { path: 'ispiti/nepolozeni', component: NepolozeniPredmeti },
   { path: 'administracija/novi-korisnik', component: NoviKorisnik },
+  { path: 'raspored-i-realizacija', component: RasporedIRealizacija },
 ];
