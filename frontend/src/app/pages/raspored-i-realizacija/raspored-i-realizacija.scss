@@ -1,0 +1,29 @@
+.schedule-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.schedule-semester,
+.schedule-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.schedule-semester {
+  margin: 0;
+}
+
+.schedule-filters select {
+  margin-inline-start: 0.35rem;
+  font: inherit;
+}
+
+full-calendar {
+  display: block;
+}

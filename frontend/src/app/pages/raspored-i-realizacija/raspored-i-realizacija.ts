@@ -1,9 +1,193 @@
-import { Component } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { CalendarOptions, EventInput, FullCalendarModule } from '@fullcalendar/angular';
+import timeGridPlugin from '@fullcalendar/angular/timegrid';
+import monarchPlugin from '@fullcalendar/angular/themes/monarch';
+import { ButtonModule } from 'primeng/button';
+import { TabsModule } from 'primeng/tabs';
+import { forkJoin, map, of, type Subscription } from 'rxjs';
+import { keycloak } from '../../keycloak';
+import { Curriculum, type StudyProgram, type Subject } from '../../services/curriculum';
+import { Scheduling, type Lecture, type Room, type Semester } from '../../services/scheduling';
 
 @Component({
-  imports: [],
   selector: 'app-raspored-i-realizacija',
+  imports: [FormsModule, FullCalendarModule, ButtonModule, TabsModule],
   styleUrl: './raspored-i-realizacija.scss',
   templateUrl: './raspored-i-realizacija.html',
 })
-export class RasporedIRealizacija {}
+export class RasporedIRealizacija implements OnInit {
+  private curriculum = inject(Curriculum);
+  private scheduling = inject(Scheduling);
+  private destroyRef = inject(DestroyRef);
+  private scheduleRequest?: Subscription;
+
+  private subjects = signal<Subject[]>([]);
+  private subjectNames = computed(
+    () => new Map(this.subjects().map((subject) => [subject.id, subject.name])),
+  );
+
+  isAdmin = keycloak.hasRealmRole('ADMINISTRATOR');
+  tab: 'rooms' | 'programs' = 'rooms';
+  semester: Semester = 'WINTER';
+  roomId: number | null = null;
+  programId: number | null = null;
+  studyYear = 1;
+
+  rooms = signal<Room[]>([]);
+  programs = signal<StudyProgram[]>([]);
+  lectures = signal<Lecture[]>([]);
+  loading = signal(false);
+  generating = signal(false);
+  setupError = signal('');
+  scheduleError = signal('');
+  generationMessage = signal('');
+
+  private readonly weekdays = [
+    'Nedelja',
+    'Ponedeljak',
+    'Utorak',
+    'Sreda',
+    'Četvrtak',
+    'Petak',
+    'Subota',
+  ];
+
+  calendarOptions: CalendarOptions = {
+    plugins: [monarchPlugin, timeGridPlugin],
+    initialView: 'timeGridWeek',
+    initialDate: '2026-01-05',
+    headerToolbar: false,
+    firstDay: 1,
+    weekends: false,
+    allDaySlot: false,
+    slotMinTime: '07:00:00',
+    slotMaxTime: '21:00:00',
+    slotDuration: '00:30:00',
+    slotHeaderInterval: '00:30:00',
+    slotHeaderFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+    eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+    dayHeaderContent: ({ date }) => this.weekdays[date.getDay()],
+    displayEventEnd: true,
+    height: 640,
+  };
+
+  events = computed<EventInput[]>(() =>
+    this.lectures().map((lecture) => {
+      const day = new Date(`${lecture.startTime.slice(0, 10)}T00:00:00Z`).getUTCDay();
+      const date = `2026-01-${String(day + 4).padStart(2, '0')}`;
+      const subject = this.subjectNames().get(lecture.subjectId) ?? `Predmet #${lecture.subjectId}`;
+      const type = lecture.type === 'THEORY' ? 'Teorija' : 'Praktična nastava';
+
+      return {
+        id: String(lecture.id),
+        title: `${subject} · ${type} · ${lecture.room.name}`,
+        start: date + lecture.startTime.slice(10),
+        end: date + lecture.endTime.slice(10),
+      };
+    }),
+  );
+
+  ngOnInit(): void {
+    if (!this.isAdmin) return;
+
+    forkJoin({
+      rooms: this.scheduling.getRooms(),
+      programs: this.curriculum.getPrograms(),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ rooms, programs }) => {
+          this.rooms.set(rooms);
+          this.programs.set(programs);
+
+          const subjects = programs.length
+            ? forkJoin(programs.map((program) => this.curriculum.getSubjects(program.id))).pipe(
+                map((groups) => groups.flat()),
+              )
+            : of<Subject[]>([]);
+
+          subjects.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: (items) => this.subjects.set(items),
+            error: () => this.setupError.set('Učitavanje naziva predmeta nije uspelo.'),
+          });
+        },
+        error: () => this.setupError.set('Učitavanje učionica i programa nije uspelo.'),
+      });
+  }
+
+  studyYears(): number[] {
+    const program = this.programs().find((item) => item.id === this.programId);
+    return Array.from({ length: (program?.noOfSemesters ?? 0) / 2 }, (_, index) => index + 1);
+  }
+
+  changeTab(tab: string | number | undefined): void {
+    this.tab = tab === 'programs' ? 'programs' : 'rooms';
+    this.loadSchedule();
+  }
+
+  changeProgram(programId: number | null): void {
+    this.programId = programId;
+    this.studyYear = 1;
+    this.loadSchedule();
+  }
+
+  loadSchedule(): void {
+    this.scheduleRequest?.unsubscribe();
+    this.lectures.set([]);
+    this.scheduleError.set('');
+    this.loading.set(false);
+
+    const request =
+      this.tab === 'rooms'
+        ? this.roomId === null
+          ? null
+          : this.scheduling.getByRoom(this.roomId, this.semester)
+        : this.programId === null
+          ? null
+          : this.scheduling.getByProgram(this.programId, this.studyYear, this.semester);
+
+    if (!request) return;
+
+    this.loading.set(true);
+    this.scheduleRequest = request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (lectures) => {
+        this.lectures.set(lectures);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.scheduleError.set('Učitavanje rasporeda nije uspelo.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  generate(): void {
+    this.generating.set(true);
+    this.generationMessage.set('');
+
+    this.scheduling
+      .generate(this.semester)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.generating.set(false);
+          this.generationMessage.set(
+            result.unscheduled.length
+              ? result.unscheduled.join(' ')
+              : `Generisano termina: ${result.created}.`,
+          );
+          this.loadSchedule();
+        },
+        error: (error) => {
+          this.generating.set(false);
+          this.generationMessage.set(
+            error.status === 409
+              ? 'Raspored za ovaj semestar je već generisan.'
+              : 'Generisanje rasporeda nije uspelo.',
+          );
+        },
+      });
+  }
+}

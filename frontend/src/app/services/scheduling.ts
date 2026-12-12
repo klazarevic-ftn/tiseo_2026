@@ -1,0 +1,69 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Service } from '@angular/core';
+import { type Subject } from './curriculum';
+
+export type Semester = Subject['semester'];
+
+export interface Room {
+  id: number;
+  name: string;
+}
+
+export interface Lecture {
+  id: number;
+  subjectId: number;
+  startTime: string;
+  endTime: string;
+  type: 'THEORY' | 'PRACTICAL';
+  room: Room;
+}
+
+interface ScheduleResult {
+  created: number;
+  unscheduled: string[];
+}
+
+@Service()
+export class Scheduling {
+  private http = inject(HttpClient);
+
+  getRooms() {
+    return this.http.get<Room[]>('/api/rooms');
+  }
+
+  generate(semester: Semester) {
+    return this.http.post<ScheduleResult>('/api/lectures/generate', { semester });
+  }
+
+  getByProgram(programId: number, studyYear: number, semester: Semester) {
+    return this.http.get<Lecture[]>('/api/lectures/by-program', {
+      params: { programId, studyYear, semester },
+    });
+  }
+
+  getByRoom(roomId: number, semester: Semester) {
+    const today = new Date();
+    const year = today.getFullYear();
+    const academicYear = today.getMonth() >= 9 ? year : year - 1;
+    const winter = semester === 'WINTER';
+
+    const semesterYear = winter ? academicYear : academicYear + 1;
+    const startMonth = winter ? 9 : 1;
+    const startDay = winter ? 1 : 15;
+    const end = new Date(winter ? academicYear + 1 : semesterYear, winter ? 1 : 5, winter ? 15 : 1);
+
+    const monday = new Date(Date.UTC(semesterYear + (today >= end ? 1 : 0), startMonth, startDay));
+    monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7));
+
+    const sunday = new Date(monday);
+    sunday.setUTCDate(monday.getUTCDate() + 6);
+
+    return this.http.get<Lecture[]>('/api/lectures', {
+      params: {
+        roomId,
+        from: `${monday.toISOString().slice(0, 10)}T00:00:00`,
+        to: `${sunday.toISOString().slice(0, 10)}T23:59:59`,
+      },
+    });
+  }
+}

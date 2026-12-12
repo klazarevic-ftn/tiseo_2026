@@ -1,1 +1,93 @@
-<p>raspored-i-realizacija works!</p>
+@if (isAdmin) {
+  <h1>Raspored nastave</h1>
+
+  <section>
+    <div class="schedule-toolbar">
+      <fieldset class="schedule-semester" [disabled]="generating()">
+        <legend>Semestar</legend>
+
+        <label>
+          <input type="radio" name="semester" value="WINTER"
+                 [(ngModel)]="semester" (ngModelChange)="loadSchedule()">
+          Zimski
+        </label>
+        <label>
+          <input type="radio" name="semester" value="SUMMER"
+                 [(ngModel)]="semester" (ngModelChange)="loadSchedule()">
+          Letnji
+        </label>
+      </fieldset>
+
+      <button pButton type="button" (click)="generate()" [disabled]="generating()">
+        {{ generating() ? 'Generisanje…' : 'Generiši' }}
+      </button>
+    </div>
+
+    @if (generationMessage()) {
+      <p role="status">{{ generationMessage() }}</p>
+    }
+
+    @if (setupError()) {
+      <p role="alert">{{ setupError() }}</p>
+    }
+
+    <p-tabs [value]="tab" (valueChange)="changeTab($event)">
+      <p-tablist>
+        <p-tab value="rooms">Po učionici</p-tab>
+        <p-tab value="programs">Po programu</p-tab>
+      </p-tablist>
+
+      <p-tabpanels>
+        <p-tabpanel value="rooms">
+          <div class="schedule-filters">
+            <label>
+              Učionica
+              <select [(ngModel)]="roomId" (ngModelChange)="loadSchedule()">
+                <option [ngValue]="null">Izaberite učionicu</option>
+                @for (room of rooms(); track room.id) {
+                  <option [ngValue]="room.id">{{ room.name }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        </p-tabpanel>
+
+        <p-tabpanel value="programs">
+          <div class="schedule-filters">
+            <label>
+              Studijski program
+              <select [ngModel]="programId" (ngModelChange)="changeProgram($event)">
+                <option [ngValue]="null">Izaberite program</option>
+                @for (program of programs(); track program.id) {
+                  <option [ngValue]="program.id">{{ program.name }}</option>
+                }
+              </select>
+            </label>
+
+            <label>
+              Godina studija
+              <select [(ngModel)]="studyYear" (ngModelChange)="loadSchedule()"
+                      [disabled]="programId === null">
+                @for (year of studyYears(); track year) {
+                  <option [ngValue]="year">{{ year }}. godina</option>
+                }
+              </select>
+            </label>
+          </div>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+
+    @if (loading()) {
+      <p role="status">Učitavanje rasporeda…</p>
+    } @else if (scheduleError()) {
+      <p role="alert">{{ scheduleError() }}</p>
+    } @else if (tab === 'rooms' ? roomId !== null : programId !== null) {
+      @if (!lectures().length) {
+        <p role="status">Nema zakazanih termina.</p>
+      }
+
+      <full-calendar [options]="calendarOptions" [events]="events()" />
+    }
+  </section>
+}
