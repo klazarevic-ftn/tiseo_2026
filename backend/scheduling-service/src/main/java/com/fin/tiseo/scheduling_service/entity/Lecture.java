@@ -14,4 +14,9 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class Lecture extends ScheduledItem {
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Type type;
+
 }
