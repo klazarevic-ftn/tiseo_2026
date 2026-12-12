@@ -1,0 +1,39 @@
+.study-form-table {
+  --p-datatable-body-cell-border-color: transparent;
+
+  display: block;
+
+  td:first-child {
+    width: 10rem;
+  }
+
+  input:not([type='radio']),
+  textarea,
+  select {
+    box-sizing: border-box;
+    width: 100%;
+    font: inherit;
+  }
+}
+
+.subject-staff-table {
+  display: block;
+  margin-bottom: 1rem;
+
+  select {
+    width: 100%;
+    font: inherit;
+  }
+}
+
+.study-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+}

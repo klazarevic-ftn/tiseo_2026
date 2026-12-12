@@ -3,29 +3,76 @@
 
   <button pButton type="button" (click)="openProgram()">Dodaj program</button>
 
-  <ul>
-    @for (program of programs(); track program.id) {
-      <li>
-        <button type="button" (click)="selectProgram(program)">
-          {{ program.name }}
-        </button>
-        <button type="button" (click)="openProgram(program)">Izmeni</button>
-      </li>
-    }
-  </ul>
+  <p-table [value]="programs()" [showGridlines]="true">
+    <ng-template #header>
+      <tr>
+        <th>Studijski program</th>
+        <th>Vrsta studija</th>
+        <th>Broj semestara</th>
+        <th>ESPB</th>
+        <th></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-program>
+      <tr>
+        <td>
+          <button type="button"
+                  [attr.aria-pressed]="selectedProgram()?.id === program.id"
+                  (click)="selectProgram(program)">
+            {{ program.name }}
+          </button>
+        </td>
+        <td>
+          @switch (program.type) {
+            @case ('BACHELOR') { {{ programOptions.BACHELOR.label }} }
+            @case ('MASTER') { {{ programOptions.MASTER.label }} }
+            @case ('PHD') { {{ programOptions.PHD.label }} }
+          }
+        </td>
+        <td>{{ program.noOfSemesters }}</td>
+        <td>{{ program.totalECTS }}</td>
+        <td>
+          <button type="button" (click)="openProgram(program)">Izmeni</button>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr><td colspan="5">Nema studijskih programa.</td></tr>
+    </ng-template>
+  </p-table>
 
   @if (selectedProgram(); as program) {
     <h2>Predmeti — {{ program.name }}</h2>
+
     <button pButton type="button" (click)="openSubject()">Dodaj predmet</button>
 
-    <ul>
-      @for (subject of subjects(); track subject.id) {
-        <li>
-          {{ subject.name }} ({{ subject.ects }} ESPB)
-          <button type="button" (click)="openSubject(subject)">Izmeni</button>
-        </li>
-      }
-    </ul>
+    @for (group of subjectsByYear(); track group.year) {
+      <h3>{{ group.year }}. godina studija</h3>
+
+      <p-table [value]="group.subjects" [showGridlines]="true">
+        <ng-template #header>
+          <tr>
+            <th>Predmet</th>
+            <th>Semestar</th>
+            <th>ESPB</th>
+            <th></th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-subject>
+          <tr>
+            <td>{{ subject.name }}</td>
+            <td>{{ subject.semester === 'WINTER' ? 'Zimski' : 'Letnji' }}</td>
+            <td>{{ subject.ects }}</td>
+            <td>
+              <button type="button" (click)="openSubject(subject)">Izmeni</button>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
   }
 
   @if (pageError()) {
@@ -38,134 +85,209 @@
     [(visible)]="visible"
     width="35rem"
   >
-    @if (form() === 'program') {
-      <form #programForm="ngForm" (ngSubmit)="saveProgram()">
-        <p><label>Naziv <input name="name" required maxlength="255" [(ngModel)]="programDraft.name"></label></p>
-        <p><label>Opis <textarea name="description" required rows="4" [(ngModel)]="programDraft.description"></textarea></label></p>
-        <fieldset>
-          <legend>Vrsta studija</legend>
-          @for (type of programTypes; track type) {
-            <label>
-              <input type="radio" name="type"
-                     [value]="type"
-                     [ngModel]="programDraft.type"
-                     (ngModelChange)="selectProgramType($event)">
-              {{ programOptions[type].label }}
-            </label>
-          }
-        </fieldset>
-
-        <fieldset>
-          <legend>Trajanje studija</legend>
-          @for (option of durations(); track option.semesters) {
-            <label>
-              <input type="radio" name="semesters"
-                     [value]="option.semesters"
-                     [(ngModel)]="programDraft.noOfSemesters">
-              {{ option.semesters / 2 }} god. ({{ option.semesters }} semestara)
-            </label>
-          }
-        </fieldset>
-        <p><label>Broj studenata <input name="students" type="number" required min="0" [(ngModel)]="programDraft.noOfStudents"></label></p>
-        <p><strong>Ukupno ESPB:</strong> {{ selectedDuration()?.ects ?? '—' }}</p>
-        <button pButton type="submit"
-                [disabled]="programForm.invalid || saving() || !selectedDuration()">
-          Sačuvaj
-        </button>
-      </form>
-    } @else {
-      <form #subjectForm="ngForm" (ngSubmit)="saveSubject()">
-        <p><label>Naziv <input name="name" required maxlength="255" [(ngModel)]="subjectDraft.name"></label></p>
-        <p><label>Opis <textarea name="description" required rows="4" [(ngModel)]="subjectDraft.description"></textarea></label></p>
-        <p><strong>Studijski program:</strong> {{ subjectProgramName }}</p>
-        <p><label>Godina studija <input name="year" type="number" required min="1" [(ngModel)]="subjectDraft.studyYear"></label></p>
-        <p>
-          <label>Semestar
-            <select name="semester" [(ngModel)]="subjectDraft.semester">
-              <option value="WINTER">Zimski</option>
-              <option value="SUMMER">Letnji</option>
-            </select>
-          </label>
-        </p>
-        <p><label>ESPB <input name="ects" type="number" required min="1" [(ngModel)]="subjectDraft.ects"></label></p>
-
-        <fieldset>
-          <legend>Nastavno osoblje</legend>
-
-          @if (assignmentLoading()) {
-            <p>Učitavanje…</p>
-          } @else if (!assignmentLoadFailed()) {
-            @if (assignments().length === 0) {
-              <p>Izaberite najmanje jednog nastavnika.</p>
-            } @else {
-              <ul>
-                @for (assignment of assignments(); track assignment.id) {
-                  <li>
-                    {{ teacherName(assignment.teachingStaffId) }}
-                    · {{ roleLabels[assignment.role] }}
-                    <button type="button"
-                            [disabled]="saving() || assignments().length === 1"
-                            (click)="removeAssignment(assignment.id)">
-                      Ukloni
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
-
-            <p>
-              <label>Nastavnik
-                <select name="teacher" [(ngModel)]="selectedTeacherId">
-                  <option [ngValue]="null">Izaberite nastavnika</option>
-                  @for (teacher of teachers(); track teacher.id) {
-                    @if (!teacher.user.deleted) {
-                      <option [ngValue]="teacher.id">
-                        {{ teacher.user.firstName }} {{ teacher.user.lastName }}
-                      </option>
-                    }
+    <form id="study-editor" #studyForm="ngForm"
+          (ngSubmit)="form() === 'program' ? saveProgram() : saveSubject()">
+      @if (form() === 'program') {
+        <p-table class="study-form-table" [value]="[programDraft]" [showGridlines]="false">
+          <ng-template #body>
+            <tr>
+              <td><label for="program-name">Naziv</label></td>
+              <td>
+                <input id="program-name" name="name" required maxlength="255"
+                       [(ngModel)]="programDraft.name">
+              </td>
+            </tr>
+            <tr>
+              <td><label for="program-description">Opis</label></td>
+              <td>
+                <textarea id="program-description" name="description" rows="4" required
+                          [(ngModel)]="programDraft.description"></textarea>
+              </td>
+            </tr>
+            <tr>
+              <td id="program-type-label">Vrsta studija</td>
+              <td>
+                <div class="study-options" role="radiogroup" aria-labelledby="program-type-label">
+                  @for (type of programTypes; track type) {
+                    <label>
+                      <input type="radio" name="type"
+                             [value]="type"
+                             [ngModel]="programDraft.type"
+                             (ngModelChange)="selectProgramType($event)">
+                      {{ programOptions[type].label }}
+                    </label>
                   }
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td id="program-duration-label">Trajanje studija</td>
+              <td>
+                <div class="study-options" role="radiogroup" aria-labelledby="program-duration-label">
+                  @for (option of durations(); track option.semesters) {
+                    <label>
+                      <input type="radio" name="semesters"
+                             [value]="option.semesters"
+                             [(ngModel)]="programDraft.noOfSemesters">
+                      {{ option.semesters / 2 }} god. ({{ option.semesters }} semestara)
+                    </label>
+                  }
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td><label for="program-students">Broj studenata</label></td>
+              <td>
+                <input id="program-students" name="students" type="number" required min="0"
+                       [(ngModel)]="programDraft.noOfStudents">
+              </td>
+            </tr>
+            <tr>
+              <td>Ukupno ESPB</td>
+              <td>{{ selectedDuration()?.ects ?? '—' }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      } @else {
+        <p-table class="study-form-table" [value]="[subjectDraft]" [showGridlines]="false">
+          <ng-template #body>
+            <tr>
+              <td><label for="subject-name">Naziv</label></td>
+              <td>
+                <input id="subject-name" name="name" required maxlength="255"
+                       [(ngModel)]="subjectDraft.name">
+              </td>
+            </tr>
+            <tr>
+              <td><label for="subject-description">Opis</label></td>
+              <td>
+                <textarea id="subject-description" name="description" rows="4" required
+                          [(ngModel)]="subjectDraft.description"></textarea>
+              </td>
+            </tr>
+            <tr>
+              <td>Studijski program</td>
+              <td>{{ subjectProgramName }}</td>
+            </tr>
+            <tr>
+              <td><label for="subject-year">Godina studija</label></td>
+              <td>
+                <input id="subject-year" name="year" type="number" required min="1"
+                       [(ngModel)]="subjectDraft.studyYear">
+              </td>
+            </tr>
+            <tr>
+              <td><label for="subject-semester">Semestar</label></td>
+              <td>
+                <select id="subject-semester" name="semester" [(ngModel)]="subjectDraft.semester">
+                  <option value="WINTER">Zimski</option>
+                  <option value="SUMMER">Letnji</option>
                 </select>
-              </label>
-            </p>
+              </td>
+            </tr>
+            <tr>
+              <td><label for="subject-ects">ESPB</label></td>
+              <td>
+                <input id="subject-ects" name="ects" type="number" required min="1"
+                       [(ngModel)]="subjectDraft.ects">
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
 
-            <p>
-              <label>Uloga
-                <select name="role" [(ngModel)]="assignmentRole">
-                  <option value="PROF">Profesor</option>
-                  <option value="TA">Asistent</option>
-                </select>
-              </label>
-            </p>
+        <h3>Nastavno osoblje</h3>
 
-            @if (editingId !== null && assignments().length > 0) {
-              <button pButton type="button"
-                      [disabled]="saving() || selectedTeacherId === null"
-                      (click)="saveAssignment()">
-                Dodaj nastavnika
-              </button>
-            }
-          }
+        @if (assignmentLoading()) {
+          <p>Učitavanje…</p>
+        } @else if (!assignmentLoadFailed()) {
+          <p-table class="subject-staff-table" [value]="assignments()" [showGridlines]="true">
+            <ng-template #header>
+              <tr>
+                <th scope="col">Nastavnik</th>
+                <th scope="col">Uloga</th>
+                <th scope="col"></th>
+              </tr>
+            </ng-template>
 
-          @if (assignmentError()) {
-            <p role="alert">{{ assignmentError() }}</p>
-          }
-        </fieldset>
+            <ng-template #body let-assignment>
+              <tr>
+                <td>{{ teacherName(assignment.teachingStaffId) }}</td>
+                <td>
+                  @switch (assignment.role) {
+                    @case ('PROF') { {{ roleLabels.PROF }} }
+                    @case ('TA') { {{ roleLabels.TA }} }
+                    @case ('DEMO') { {{ roleLabels.DEMO }} }
+                  }
+                </td>
+                <td>
+                  <button type="button"
+                          [disabled]="saving() || assignments().length === 1"
+                          (click)="removeAssignment(assignment.id)">
+                    Ukloni
+                  </button>
+                </td>
+              </tr>
+            </ng-template>
 
-        <button pButton type="submit"
-                [disabled]="subjectForm.invalid || saving() || assignmentLoading() ||
-                            assignmentLoadFailed() ||
-                            (assignments().length === 0 && selectedTeacherId === null)">
-          {{ firstAssignmentPending() ? 'Ponovi dodelu' : 'Sačuvaj' }}
-        </button>
-      </form>
-    }
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="3">Izaberite najmanje jednog nastavnika.</td>
+              </tr>
+            </ng-template>
 
-    @if (formError()) {
-      <p>{{ formError() }}</p>
-    }
+            <ng-template #footer>
+              <tr>
+                <td>
+                  <select name="teacher" aria-label="Nastavnik" [(ngModel)]="selectedTeacherId">
+                    <option [ngValue]="null">Izaberite nastavnika</option>
+                    @for (teacher of teachers(); track teacher.id) {
+                      @if (!teacher.user.deleted) {
+                        <option [ngValue]="teacher.id">
+                          {{ teacher.user.firstName }} {{ teacher.user.lastName }}
+                        </option>
+                      }
+                    }
+                  </select>
+                </td>
+                <td>
+                  <select name="role" aria-label="Uloga" [(ngModel)]="assignmentRole">
+                    <option value="PROF">Profesor</option>
+                    <option value="TA">Asistent</option>
+                  </select>
+                </td>
+                <td>
+                  @if (editingId !== null && assignments().length > 0) {
+                    <button type="button"
+                            [disabled]="saving() || selectedTeacherId === null"
+                            (click)="saveAssignment()">
+                      Dodaj
+                    </button>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+
+        @if (assignmentError()) {
+          <p role="alert">{{ assignmentError() }}</p>
+        }
+      }
+
+      @if (formError()) {
+        <p role="alert">{{ formError() }}</p>
+      }
+    </form>
+
+    <button modalFooter pButton type="submit" form="study-editor"
+            [disabled]="studyForm.invalid || saving() ||
+              (form() === 'program'
+                ? !selectedDuration()
+                : assignmentLoading() || assignmentLoadFailed() ||
+                  (assignments().length === 0 && selectedTeacherId === null))">
+      {{ form() === 'subject' && firstAssignmentPending() ? 'Ponovi dodelu' : 'Sačuvaj' }}
+    </button>
   </app-modal>
-
-
 } @else {
   <p>Pristup je dozvoljen administratorima.</p>
 }

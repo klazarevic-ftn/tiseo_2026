@@ -21,11 +21,12 @@ import { ButtonModule } from 'primeng/button';
 
       <ng-template #footer>
         <div class="modal-footer">
-          <ng-content select="[modalFooter]" />
-
-          <button pButton type="button" (click)="visible.set(false)">
+          <button pButton type="button" text severity="secondary"
+                  class="modal-close" (click)="visible.set(false)">
             Zatvori
           </button>
+
+          <ng-content select="[modalFooter]" />
         </div>
       </ng-template>
     </p-dialog>
@@ -33,8 +34,13 @@ import { ButtonModule } from 'primeng/button';
   styles: `
     .modal-footer {
       display: flex;
-      justify-content: flex-end;
+      align-items: center;
       gap: 0.5rem;
+      width: 100%;
+    }
+
+    .modal-close {
+      margin-inline-end: auto;
     }
   `
 })

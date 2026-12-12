@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { forkJoin, of, type Subscription } from 'rxjs';
@@ -14,10 +14,11 @@ import {
   TeachingAssignment,
 } from '../../services/curriculum';
 import { User, type TeachingStaff } from '../../services/user';
+import { TableModule } from 'primeng/table';
 
 @Component({
   selector: 'app-studije',
-  imports: [FormsModule, ButtonModule, Modal],
+  imports: [FormsModule, ButtonModule, Modal, TableModule],
   templateUrl: './studije.html',
   styleUrl: './studije.scss',
 })
@@ -42,6 +43,26 @@ export class Studije implements OnInit, OnDestroy {
   isAdmin = keycloak.hasRealmRole('ADMINISTRATOR');
   programs = signal<StudyProgram[]>([]);
   subjects = signal<Subject[]>([]);
+  subjectsByYear = computed(() => {
+    const years = new Map<number, Subject[]>();
+
+    for (const subject of this.subjects()) {
+      const subjects = years.get(subject.studyYear) ?? [];
+      subjects.push(subject);
+      years.set(subject.studyYear, subjects);
+    }
+
+    return [...years.entries()]
+      .sort(([firstYear], [secondYear]) => firstYear - secondYear)
+      .map(([year, subjects]) => ({
+        year,
+        subjects: [
+          ...subjects.filter(subject => subject.semester === 'WINTER'),
+          ...subjects.filter(subject => subject.semester === 'SUMMER'),
+        ],
+      }));
+  });
+
   selectedProgram = signal<StudyProgram | null>(null);
   pageError = signal('');
 

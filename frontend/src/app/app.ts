@@ -35,6 +35,8 @@ export class App implements OnInit {
     indeks: true,
     studije: true,
     ispiti: true,
+    administracija: true,
+    ostalo: true
   };
   menuItems: MenuItem[] = [
     {
@@ -106,6 +108,22 @@ export class App implements OnInit {
           visible: keycloak.hasRealmRole('STUDENT'),
         },
       ],
+    },
+    {
+      id: 'ostalo',
+      label: 'Ostali servisi',
+      toggleable: true,
+      items: [
+        {
+          label: 'Promeni lozinku',
+          command: () => {
+            void keycloak.login({
+              action: 'UPDATE_PASSWORD',
+              redirectUri: `${window.location.origin}/profil`,
+            });
+          },
+        },
+      ]
     },
   ];
 
