@@ -24,8 +24,8 @@ export class RasporedIRealizacija implements OnInit {
   private scheduleRequest?: Subscription;
 
   private subjects = signal<Subject[]>([]);
-  private subjectNames = computed(
-    () => new Map(this.subjects().map((subject) => [subject.id, subject.name])),
+  private subjectsById = computed(
+    () => new Map(this.subjects().map((subject) => [subject.id, subject])),
   );
 
   isAdmin = keycloak.hasRealmRole('ADMINISTRATOR');
@@ -77,12 +77,15 @@ export class RasporedIRealizacija implements OnInit {
     this.lectures().map((lecture) => {
       const day = new Date(`${lecture.startTime.slice(0, 10)}T00:00:00Z`).getUTCDay();
       const date = `2026-01-${String(day + 4).padStart(2, '0')}`;
-      const subject = this.subjectNames().get(lecture.subjectId) ?? `Predmet #${lecture.subjectId}`;
-      const type = lecture.type === 'THEORY' ? 'Teorija' : 'Praktična nastava';
+      const subject = this.subjectsById().get(lecture.subjectId);
+      const subjectName = subject?.name ?? `Predmet #${lecture.subjectId}`;
+      const programName = subject?.studyProgram.name;      const type = lecture.type === 'THEORY' ? 'Teorija' : 'Praktična nastava';
 
       return {
         id: String(lecture.id),
-        title: `${subject} · ${type} · ${lecture.room.name}`,
+        title: [subjectName, type, this.tab === 'rooms' ? programName : lecture.room.name]
+          .filter(Boolean)
+          .join(' · '),
         start: date + lecture.startTime.slice(10),
         end: date + lecture.endTime.slice(10),
       };
