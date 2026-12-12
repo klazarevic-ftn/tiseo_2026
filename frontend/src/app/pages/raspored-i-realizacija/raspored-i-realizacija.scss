@@ -27,3 +27,7 @@
 full-calendar {
   display: block;
 }
+
+.schedule-year + .schedule-year {
+  margin-top: 1.5rem;
+}

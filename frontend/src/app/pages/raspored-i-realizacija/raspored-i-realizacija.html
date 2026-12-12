@@ -1,5 +1,5 @@
 @if (isAdmin || isStudent) {
-  <h1>Raspored nastave</h1>
+  <h1>{{ timetableTitle }}</h1>
 
   <section>
     @if (isAdmin) {
@@ -85,19 +85,29 @@
     } @else if (scheduleError()) {
       <p role="alert">{{ scheduleError() }}</p>
     } @else if (isStudent || (tab === 'rooms' ? roomId !== null : programId !== null)) {
-      @if (!lectures().length) {
+      @for (group of calendarGroups(); track group.year) {
+        <section class="schedule-year">
+          @if (group.year !== null) {
+            <h2>{{ group.year }}. godina studija</h2>
+          }
+
+          @if (group.events.length === 0) {
+            <p role="status">Nema zakazanih termina.</p>
+          }
+
+          <full-calendar [options]="calendarOptions" [events]="group.events">
+            <ng-template #eventContent let-info>
+              <div>{{ info.timeText }}</div>
+
+              @for (line of info.event.title.split('\n'); track $index) {
+                <div>{{ line }}</div>
+              }
+            </ng-template>
+          </full-calendar>
+        </section>
+      } @empty {
         <p role="status">Nema zakazanih termina.</p>
       }
-
-      <full-calendar [options]="calendarOptions" [events]="events()">
-        <ng-template #eventContent let-info>
-          <div>{{ info.timeText }}</div>
-
-          @for (line of info.event.title.split('\n'); track $index) {
-            <div>{{ line }}</div>
-          }
-        </ng-template>
-      </full-calendar>
     }
   </section>
 }

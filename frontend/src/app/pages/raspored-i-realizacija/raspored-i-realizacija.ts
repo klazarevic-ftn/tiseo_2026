@@ -94,9 +94,53 @@ export class RasporedIRealizacija implements OnInit {
           .join('\n'),
         start: date + lecture.startTime.slice(10),
         end: date + lecture.endTime.slice(10),
+        extendedProps: { studyYear: subject?.studyYear },
       };
     }),
   );
+
+  calendarGroups = computed(() => {
+    const events = this.events();
+
+    if (!this.isStudent) {
+      return [{ year: null, events }];
+    }
+
+    const semesters = this.subjects()[0]?.studyProgram.noOfSemesters ?? 0;
+    const years = Math.ceil(semesters / 2);
+
+    return Array.from({ length: years }, (_, index) => {
+      const year = index + 1;
+
+      return {
+        year,
+        events: events.filter((event) => event.extendedProps?.['studyYear'] === year),
+      };
+    });
+  });
+
+  get timetableTitle(): string {
+    let semester = this.semester;
+
+    if (this.isStudent) {
+      const [day, month] = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Europe/Belgrade',
+        day: '2-digit',
+        month: '2-digit',
+      })
+        .format(new Date())
+        .split('/')
+        .map(Number);
+
+      if (month >= 6 && month <= 9) {
+        return 'Raspored nastave';
+      }
+
+      semester = (month === 2 && day >= 15) || (month >= 3 && month <= 5) ? 'SUMMER' : 'WINTER';
+    }
+
+    return `Raspored nastave - ${semester === 'WINTER' ? 'Zimski semestar' : 'Letnji semestar'}`;
+  }
 
   ngOnInit(): void {
     if (this.isStudent) {
