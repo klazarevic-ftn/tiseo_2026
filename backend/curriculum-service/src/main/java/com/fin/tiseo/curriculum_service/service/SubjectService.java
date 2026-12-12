@@ -1,13 +1,17 @@
 package com.fin.tiseo.curriculum_service.service;
 
+import com.fin.tiseo.curriculum_service.entity.Enrollment;
 import com.fin.tiseo.curriculum_service.entity.Semester;
 import com.fin.tiseo.curriculum_service.entity.StudyProgram;
 import com.fin.tiseo.curriculum_service.entity.Subject;
 import com.fin.tiseo.curriculum_service.repository.StudyProgramRepository;
 import com.fin.tiseo.curriculum_service.repository.SubjectRepository;
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -19,9 +23,22 @@ public class SubjectService {
 
     private final SubjectRepository repository;
     private final StudyProgramRepository studyPrograms;
+    private final EnrollmentService enrollments;
 
     public List<Subject> findByStudyProgramId(Long studyProgramId) {
         return repository.findByStudyProgramId(studyProgramId);
+    }
+
+    public List<Subject> findMyProgramSubjects(Jwt jwt) {
+        LocalDate today = LocalDate.now();
+
+        return enrollments.findMine(jwt).stream()
+                .filter(enrollment -> !enrollment.getStartDate().isAfter(today))
+                .filter(enrollment -> enrollment.getEndDate() == null
+                        || !enrollment.getEndDate().isBefore(today))
+                .max(Comparator.comparing(Enrollment::getStartDate))
+                .map(enrollment -> findByStudyProgramId(enrollment.getStudyProgram().getId()))
+                .orElseGet(List::of);
     }
 
     @Transactional
