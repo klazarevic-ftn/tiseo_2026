@@ -87,7 +87,15 @@
         <p role="status">Nema zakazanih termina.</p>
       }
 
-      <full-calendar [options]="calendarOptions" [events]="events()" />
+      <full-calendar [options]="calendarOptions" [events]="events()">
+        <ng-template #eventContent let-info>
+          <div>{{ info.timeText }}</div>
+
+          @for (line of info.event.title.split('\n'); track $index) {
+            <div>{{ line }}</div>
+          }
+        </ng-template>
+      </full-calendar>
     }
   </section>
 }

@@ -85,7 +85,7 @@ export class RasporedIRealizacija implements OnInit {
         id: String(lecture.id),
         title: [subjectName, type, this.tab === 'rooms' ? programName : lecture.room.name]
           .filter(Boolean)
-          .join(' · '),
+          .join('\n'),
         start: date + lecture.startTime.slice(10),
         end: date + lecture.endTime.slice(10),
       };
