@@ -123,6 +123,10 @@ public class LectureScheduleService {
             created.addAll(booked.subList(firstNewBooking, booked.size()));
         }
 
+        if (!unscheduled.isEmpty()) {
+            return new ScheduleResult(0, unscheduled);
+        }
+
         lectures.saveAll(created);
         return new ScheduleResult(created.size(), unscheduled);
     }
