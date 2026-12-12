@@ -75,6 +75,11 @@ public class LectureController {
         return scheduler.generate(from, to, request.semester(), authentication.getToken());
     }
 
+    @GetMapping("/me")
+    public List<Lecture> findMine(JwtAuthenticationToken authentication) {
+        return service.findMine(authentication.getToken());
+    }
+
     public record GenerateRequest(
             @NotNull @Pattern(regexp = "WINTER|SUMMER") String semester
     ) {}

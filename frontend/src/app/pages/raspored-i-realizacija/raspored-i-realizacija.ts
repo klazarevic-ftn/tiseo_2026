@@ -6,7 +6,7 @@ import timeGridPlugin from '@fullcalendar/angular/timegrid';
 import monarchPlugin from '@fullcalendar/angular/themes/monarch';
 import { ButtonModule } from 'primeng/button';
 import { TabsModule } from 'primeng/tabs';
-import { forkJoin, map, of, type Subscription } from 'rxjs';
+import { forkJoin, map, of, tap, type Subscription } from 'rxjs';
 import { keycloak } from '../../keycloak';
 import { Curriculum, type StudyProgram, type Subject } from '../../services/curriculum';
 import { Scheduling, type Lecture, type Room, type Semester } from '../../services/scheduling';
@@ -29,6 +29,7 @@ export class RasporedIRealizacija implements OnInit {
   );
 
   isAdmin = keycloak.hasRealmRole('ADMINISTRATOR');
+  isStudent = keycloak.hasRealmRole('STUDENT');
   tab: 'rooms' | 'programs' = 'rooms';
   semester: Semester = 'WINTER';
   roomId: number | null = null;
@@ -79,11 +80,16 @@ export class RasporedIRealizacija implements OnInit {
       const date = `2026-01-${String(day + 4).padStart(2, '0')}`;
       const subject = this.subjectsById().get(lecture.subjectId);
       const subjectName = subject?.name ?? `Predmet #${lecture.subjectId}`;
-      const programName = subject?.studyProgram.name;      const type = lecture.type === 'THEORY' ? 'Teorija' : 'Praktična nastava';
+      const programName = subject?.studyProgram.name;
+      const type = lecture.type === 'THEORY' ? 'Teorija' : 'Praktična nastava';
 
       return {
         id: String(lecture.id),
-        title: [subjectName, type, this.tab === 'rooms' ? programName : lecture.room.name]
+        title: [
+          subjectName,
+          type,
+          this.isAdmin && this.tab === 'rooms' ? programName : lecture.room.name,
+        ]
           .filter(Boolean)
           .join('\n'),
         start: date + lecture.startTime.slice(10),
@@ -93,6 +99,11 @@ export class RasporedIRealizacija implements OnInit {
   );
 
   ngOnInit(): void {
+    if (this.isStudent) {
+      this.loadSchedule();
+      return;
+    }
+
     if (!this.isAdmin) return;
 
     forkJoin({
@@ -142,15 +153,21 @@ export class RasporedIRealizacija implements OnInit {
     this.scheduleError.set('');
     this.loading.set(false);
 
-    const request =
-      this.tab === 'rooms'
+    const request = this.isStudent
+      ? forkJoin({
+          subjects: this.curriculum.getMyProgramSubjects(),
+          lectures: this.scheduling.getMine(),
+        }).pipe(
+          tap(({ subjects }) => this.subjects.set(subjects)),
+          map(({ lectures }) => lectures),
+        )
+      : this.tab === 'rooms'
         ? this.roomId === null
           ? null
           : this.scheduling.getByRoom(this.roomId, this.semester)
         : this.programId === null
           ? null
           : this.scheduling.getByProgram(this.programId, this.studyYear, this.semester);
-
     if (!request) return;
 
     this.loading.set(true);

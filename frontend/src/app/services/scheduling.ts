@@ -41,6 +41,10 @@ export class Scheduling {
     });
   }
 
+  getMine() {
+    return this.http.get<Lecture[]>('/api/lectures/me');
+  }
+
   getByRoom(roomId: number, semester: Semester) {
     const today = new Date();
     const year = today.getFullYear();

@@ -32,7 +32,7 @@ public class SecurityConfig {
                         .hasRole("STUDENT")
                         .requestMatchers(HttpMethod.GET, "/api/teaching-assignments/me")
                         .hasRole("STAFF")
-                        .requestMatchers(HttpMethod.GET, "/api/subjects/me/unpassed")
+                        .requestMatchers(HttpMethod.GET, "/api/subjects/me/unpassed", "/api/subjects/me/program")
                         .hasRole("STUDENT")
                         .requestMatchers("/api/**").hasRole("ADMINISTRATOR")
                         .anyRequest().denyAll())

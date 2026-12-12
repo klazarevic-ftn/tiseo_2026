@@ -28,6 +28,10 @@ public class CurriculumClient {
         return readList("/api/subjects?studyProgramId={id}", jwt, Subject[].class, programId);
     }
 
+    public List<Subject> findMyProgramSubjects(Jwt jwt) {
+        return readList("/api/subjects/me/program", jwt, Subject[].class);
+    }
+
     public List<TeachingAssignment> findAssignments(Long subjectId, Jwt jwt) {
         return readList("/api/teaching-assignments?subjectId={id}",
                 jwt, TeachingAssignment[].class, subjectId);

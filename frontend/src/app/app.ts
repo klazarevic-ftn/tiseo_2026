@@ -84,7 +84,11 @@ export class App implements OnInit {
       label: 'Studije',
       toggleable: true,
       items: [
-        { label: 'Raspored nastave', routerLink: '/raspored' },
+        {
+          label: 'Raspored nastave',
+          routerLink: '/raspored-i-realizacija',
+          visible: keycloak.hasRealmRole('STUDENT'),
+        },
         {
           label: 'Moji predmeti',
           routerLink: '/studije/moji-predmeti',

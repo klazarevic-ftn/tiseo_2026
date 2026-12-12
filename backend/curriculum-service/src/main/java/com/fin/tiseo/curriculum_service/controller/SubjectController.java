@@ -2,15 +2,15 @@ package com.fin.tiseo.curriculum_service.controller;
 
 import com.fin.tiseo.curriculum_service.entity.Semester;
 import com.fin.tiseo.curriculum_service.entity.Subject;
+import com.fin.tiseo.curriculum_service.service.SubjectEnrollmentService;
 import com.fin.tiseo.curriculum_service.service.SubjectService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-import com.fin.tiseo.curriculum_service.service.SubjectEnrollmentService;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/subjects")
@@ -21,10 +21,13 @@ public class SubjectController {
     private final SubjectEnrollmentService subjectEnrollments;
 
     @GetMapping
-    public List<Subject> findByStudyProgramId(
-            @RequestParam("studyProgramId") Long studyProgramId
-    ) {
+    public List<Subject> findByStudyProgramId(@RequestParam("studyProgramId") Long studyProgramId) {
         return service.findByStudyProgramId(studyProgramId);
+    }
+
+    @GetMapping("/me/program")
+    public List<Subject> findMyProgramSubjects(JwtAuthenticationToken authentication) {
+        return service.findMyProgramSubjects(authentication.getToken());
     }
 
     @GetMapping("/me/unpassed")

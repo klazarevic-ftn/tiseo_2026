@@ -56,6 +56,10 @@ export class Curriculum {
     return this.http.get<Enrollment[]>('/api/enrollments/me');
   }
 
+  getMyProgramSubjects() {
+    return this.http.get<Subject[]>('/api/subjects/me/program');
+  }
+
   createEnrollment(studentId: number, studyProgramId: number, startDate: string) {
     return this.http.post<Enrollment>('/api/enrollments', {
       studentId,
