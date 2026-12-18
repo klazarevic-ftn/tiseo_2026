@@ -27,7 +27,6 @@ public class ExamScheduleService {
     private final CurriculumClient curriculum;
     private final RoomService rooms;
     private final ExamRepository exams;
-    private final LectureRepository lectures;
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public ScheduleResult generate(
@@ -42,8 +41,6 @@ public class ExamScheduleService {
         List<Exam> bookedExams = new ArrayList<>(
                 exams.findByStartTimeLessThanAndEndTimeGreaterThan(
                         windowEnd.plusDays(1), windowStart.minusDays(1)));
-        List<Lecture> bookedLectures =
-                lectures.findByStartTimeLessThanAndEndTimeGreaterThan(windowEnd, windowStart);
 
         List<Exam> created = new ArrayList<>();
         List<String> unscheduled = new ArrayList<>();
@@ -94,7 +91,7 @@ public class ExamScheduleService {
 
                 Exam exam = findSlot(
                         subject.id(), professors.getFirst().teachingStaffId(),
-                        from, to, suitableRooms, bookedExams, bookedLectures, blockedDays);
+                        from, to, suitableRooms, bookedExams, blockedDays);
                 if (exam == null) {
                     unscheduled.add(subject.name() + " — nema slobodnog termina.");
                 } else {
@@ -110,8 +107,7 @@ public class ExamScheduleService {
 
     private Exam findSlot(
             Long subjectId, Long professorId, LocalDate from, LocalDate to,
-            List<Room> rooms, List<Exam> exams, List<Lecture> lectures,
-            Set<LocalDate> blockedDays
+            List<Room> rooms, List<Exam> exams, Set<LocalDate> blockedDays
     ) {
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
             if (blockedDays.contains(day)
@@ -130,11 +126,7 @@ public class ExamScheduleService {
                                     && (room.getId().equals(exam.getRoom().getId())
                                     || professorId.equals(exam.getTeachingStaffId())));
 
-                    boolean lectureConflict = lectures.stream().anyMatch(lecture ->
-                            room.getId().equals(lecture.getRoom().getId())
-                                    && overlaps(lecture, start, end));
-
-                    if (!examConflict && !lectureConflict) {
+                    if (!examConflict) {
                         Exam exam = new Exam();
                         exam.setSubjectId(subjectId);
                         exam.setTeachingStaffId(professorId);
