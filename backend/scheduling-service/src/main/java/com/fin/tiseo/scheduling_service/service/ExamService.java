@@ -10,12 +10,15 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.time.ZoneId;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 @Service
 @RequiredArgsConstructor
 public class ExamService {
 
     private final ExamRepository repository;
+    private final CurriculumClient curriculum;
 
     public ExamDetails findById(Long id) {
         Exam exam = repository.findById(id)
@@ -42,6 +45,20 @@ public class ExamService {
                 .stream()
                 .sorted(Comparator.comparing(Exam::getStartTime))
                 .toList();
+    }
+
+    public List<Exam> findMine(Jwt jwt) {
+        List<Long> subjectIds = curriculum.findMyUnpassedSubjects(jwt).stream()
+                .map(CurriculumClient.Subject::id)
+                .toList();
+
+        if (subjectIds.isEmpty()) {
+            return List.of();
+        }
+
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Europe/Belgrade"));
+        return repository.findBySubjectIdInAndStartTimeAfterOrderByStartTimeAsc(
+                subjectIds, now);
     }
 
     public record ExamDetails(

@@ -26,6 +26,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/exams/me").hasRole("STUDENT")
                         .requestMatchers(HttpMethod.GET, "/api/exams/*")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
                         .requestMatchers(HttpMethod.GET, "/api/lectures/me").hasRole("STUDENT")

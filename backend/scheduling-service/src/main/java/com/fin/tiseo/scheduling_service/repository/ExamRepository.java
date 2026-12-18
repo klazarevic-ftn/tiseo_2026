@@ -15,4 +15,8 @@ public interface ExamRepository extends JpaRepository<Exam, Long> {
     @EntityGraph(attributePaths = "room")
     List<Exam> findByStartTimeLessThanAndEndTimeGreaterThan(
             LocalDateTime windowEnd, LocalDateTime windowStart);
+
+    @EntityGraph(attributePaths = "room")
+    List<Exam> findBySubjectIdInAndStartTimeAfterOrderByStartTimeAsc(
+            List<Long> subjectIds, LocalDateTime now);
 }

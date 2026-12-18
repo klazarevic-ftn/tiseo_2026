@@ -31,6 +31,11 @@ public class ExamController {
     private final ExamService service;
     private final ExamScheduleService scheduler;
 
+    @GetMapping("/me")
+    public List<Exam> findMine(JwtAuthenticationToken authentication) {
+        return service.findMine(authentication.getToken());
+    }
+
     @GetMapping("/{id}")
     public ExamDetails findById(@PathVariable("id") Long id) {
         return service.findById(id);
