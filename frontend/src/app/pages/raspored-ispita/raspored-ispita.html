@@ -50,8 +50,32 @@
     <p role="status">Obrada zahteva…</p>
   } @else if (error()) {
     <p role="alert">{{ error() }}</p>
-  } @else if (exams(); as items) {
-    <p-table [value]="items" [showGridlines]="true">
+  } @else if (exams() !== null) {
+    <fieldset>
+      <legend>Filteri</legend>
+
+      <label>
+        Učionica
+        <select [ngModel]="roomFilter()" (ngModelChange)="roomFilter.set($event)">
+          <option [ngValue]="null">Sve učionice</option>
+          @for (room of examRooms(); track room[0]) {
+            <option [ngValue]="room[0]">{{ room[1] }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Profesor
+        <select [ngModel]="professorFilter()" (ngModelChange)="professorFilter.set($event)">
+          <option [ngValue]="null">Svi profesori</option>
+          @for (id of examProfessors(); track id) {
+            <option [ngValue]="id">{{ professorNames().get(id) ?? ('Profesor #' + id) }}</option>
+          }
+        </select>
+      </label>
+    </fieldset>
+
+    <p-table [value]="filteredExams()" [showGridlines]="true">
       <ng-template #header>
         <tr>
           <th scope="col">Predmet</th>

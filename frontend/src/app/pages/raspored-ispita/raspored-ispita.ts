@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -35,6 +35,28 @@ export class RasporedIspita implements OnInit {
   error = signal('');
   generationMessage = signal('');
   unscheduled = signal<string[]>([]);
+
+  roomFilter = signal<number | null>(null);
+  professorFilter = signal<number | null>(null);
+
+  examRooms = computed(
+    () => new Map((this.exams() ?? []).map((exam) => [exam.room.id, exam.room.name])),
+  );
+
+  examProfessors = computed(() => [
+    ...new Set((this.exams() ?? []).map((exam) => exam.teachingStaffId)),
+  ]);
+
+  filteredExams = computed(() => {
+    const roomId = this.roomFilter();
+    const professorId = this.professorFilter();
+
+    return (this.exams() ?? []).filter(
+      (exam) =>
+        (roomId === null || exam.room.id === roomId) &&
+        (professorId === null || exam.teachingStaffId === professorId),
+    );
+  });
 
   ngOnInit(): void {
     if (!this.isAdmin) return;
@@ -97,6 +119,8 @@ export class RasporedIspita implements OnInit {
   private loadExams(request: Observable<Exam[]>): void {
     this.error.set('');
     this.exams.set(null);
+    this.roomFilter.set(null);
+    this.professorFilter.set(null);
     this.busy.set(true);
 
     request
