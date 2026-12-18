@@ -88,9 +88,7 @@ public class ExamScheduleService {
                 for (Exam booked : bookedExams) {
                     if (cohortSubjectIds.contains(booked.getSubjectId())) {
                         LocalDate examDay = booked.getStartTime().toLocalDate();
-                        blockedDays.add(examDay.minusDays(1));
                         blockedDays.add(examDay);
-                        blockedDays.add(examDay.plusDays(1));
                     }
                 }
 
