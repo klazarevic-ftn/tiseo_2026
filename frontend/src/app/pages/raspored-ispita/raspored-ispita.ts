@@ -1,0 +1,117 @@
+import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { TableModule } from 'primeng/table';
+import { finalize, forkJoin, map, of, switchMap, type Observable } from 'rxjs';
+import { keycloak } from '../../keycloak';
+import { Curriculum, type Subject } from '../../services/curriculum';
+import { Scheduling, type Exam, type Semester } from '../../services/scheduling';
+import { User } from '../../services/user';
+
+@Component({
+  selector: 'app-raspored-ispita',
+  imports: [DatePipe, FormsModule, ButtonModule, TableModule],
+  templateUrl: './raspored-ispita.html',
+  styleUrl: './raspored-ispita.scss',
+})
+export class RasporedIspita implements OnInit {
+  private curriculum = inject(Curriculum);
+  private scheduling = inject(Scheduling);
+  private users = inject(User);
+  private destroyRef = inject(DestroyRef);
+
+  isAdmin = keycloak.hasRealmRole('ADMINISTRATOR');
+  semester: Semester = 'WINTER';
+  from = '';
+  to = '';
+
+  exams = signal<Exam[] | null>(null);
+  subjectNames = signal(new Map<number, string>());
+  professorNames = signal(new Map<number, string>());
+  busy = signal(false);
+  lookupError = signal('');
+  error = signal('');
+  generationMessage = signal('');
+  unscheduled = signal<string[]>([]);
+
+  ngOnInit(): void {
+    if (!this.isAdmin) return;
+
+    const subjects = this.curriculum
+      .getPrograms()
+      .pipe(
+        switchMap((programs) =>
+          programs.length
+            ? forkJoin(programs.map((program) => this.curriculum.getSubjects(program.id))).pipe(
+                map((groups) => groups.flat()),
+              )
+            : of<Subject[]>([]),
+        ),
+      );
+
+    forkJoin({ subjects, professors: this.users.getTeachingStaff() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ subjects, professors }) => {
+          this.subjectNames.set(new Map(subjects.map((subject) => [subject.id, subject.name])));
+          this.professorNames.set(
+            new Map(professors.map(({ id, user }) => [id, `${user.firstName} ${user.lastName}`])),
+          );
+        },
+        error: () => this.lookupError.set('Učitavanje naziva predmeta i profesora nije uspelo.'),
+      });
+  }
+
+  get validRange(): boolean {
+    return this.from !== '' && this.to !== '' && this.from <= this.to;
+  }
+
+  load(): void {
+    if (!this.validRange || this.busy()) return;
+
+    this.generationMessage.set('');
+    this.unscheduled.set([]);
+    this.loadExams(this.scheduling.getExams(this.from, this.to));
+  }
+
+  generate(): void {
+    if (!this.validRange || this.busy()) return;
+
+    const { semester, from, to } = this;
+    this.generationMessage.set('');
+    this.unscheduled.set([]);
+
+    const request = this.scheduling.generateExams(semester, from, to).pipe(
+      switchMap((result) => {
+        this.generationMessage.set(`Generisano termina: ${result.created}.`);
+        this.unscheduled.set(result.unscheduled);
+        return this.scheduling.getExams(from, to);
+      }),
+    );
+
+    this.loadExams(request);
+  }
+
+  private loadExams(request: Observable<Exam[]>): void {
+    this.error.set('');
+    this.exams.set(null);
+    this.busy.set(true);
+
+    request
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.busy.set(false)),
+      )
+      .subscribe({
+        next: (exams) => this.exams.set(exams),
+        error: () =>
+          this.error.set(
+            this.generationMessage()
+              ? 'Termini su generisani, ali učitavanje rasporeda nije uspelo.'
+              : 'Zahtev za raspored ispita nije uspeo.',
+          ),
+      });
+  }
+}

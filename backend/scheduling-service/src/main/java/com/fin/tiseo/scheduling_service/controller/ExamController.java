@@ -36,7 +36,7 @@ public class ExamController {
         return service.findById(id);
     }
 
-    @GetMapping
+    @GetMapping(params = "roomId")
     public List<Exam> findByRoom(
             @RequestParam("roomId") Long roomId,
             @RequestParam("from")
@@ -45,6 +45,21 @@ public class ExamController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to
     ) {
         return service.findByRoom(roomId, from, to);
+    }
+
+    @GetMapping(params = "!roomId")
+    public List<Exam> findByDateRange(
+            @RequestParam("from")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam("to")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        if (to.isBefore(from)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Krajnji datum mora biti na ili posle početnog.");
+        }
+
+        return service.findByDateRange(from, to);
     }
 
     @PostMapping("/generate")

@@ -59,6 +59,11 @@ export class App implements OnInit {
           routerLink: '/raspored-i-realizacija',
           visible: keycloak.hasRealmRole('ADMINISTRATOR'),
         },
+        {
+          label: 'Raspored ispita',
+          routerLink: '/administracija/raspored-ispita',
+          visible: keycloak.hasRealmRole('ADMINISTRATOR'),
+        },
       ],
     },
     {

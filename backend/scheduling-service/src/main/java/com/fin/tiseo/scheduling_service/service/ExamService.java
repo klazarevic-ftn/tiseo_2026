@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
+import java.time.LocalDate;
+import java.util.Comparator;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +34,14 @@ public class ExamService {
     ) {
         return repository.findByRoom_IdAndStartTimeBetweenOrderByStartTime(
                 roomId, from, to);
+    }
+
+    public List<Exam> findByDateRange(LocalDate from, LocalDate to) {
+        return repository.findByStartTimeLessThanAndEndTimeGreaterThan(
+                        to.plusDays(1).atStartOfDay(), from.atStartOfDay())
+                .stream()
+                .sorted(Comparator.comparing(Exam::getStartTime))
+                .toList();
     }
 
     public record ExamDetails(

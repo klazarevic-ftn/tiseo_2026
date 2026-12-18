@@ -18,6 +18,15 @@ export interface Lecture {
   room: Room;
 }
 
+export interface Exam {
+  id: number;
+  subjectId: number;
+  teachingStaffId: number;
+  startTime: string;
+  endTime: string;
+  room: Room;
+}
+
 interface ScheduleResult {
   created: number;
   unscheduled: string[];
@@ -33,6 +42,20 @@ export class Scheduling {
 
   generate(semester: Semester) {
     return this.http.post<ScheduleResult>('/api/lectures/generate', { semester });
+  }
+
+  getExams(from: string, to: string) {
+    return this.http.get<Exam[]>('/api/exams', {
+      params: { from, to },
+    });
+  }
+
+  generateExams(semester: Semester, from: string, to: string) {
+    return this.http.post<ScheduleResult>('/api/exams/generate', {
+      semester,
+      from,
+      to,
+    });
   }
 
   getByProgram(programId: number, studyYear: number, semester: Semester) {

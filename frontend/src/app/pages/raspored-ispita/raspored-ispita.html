@@ -1,0 +1,80 @@
+@if (isAdmin) {
+  <h1>Raspored ispita</h1>
+
+  <fieldset [disabled]="busy()">
+    <legend>Ispitni rok</legend>
+
+    <label>
+      Semestar
+      <select [(ngModel)]="semester">
+        <option value="WINTER">Zimski</option>
+        <option value="SUMMER">Letnji</option>
+      </select>
+    </label>
+
+    <label>
+      Od
+      <input type="date" [(ngModel)]="from">
+    </label>
+
+    <label>
+      Do
+      <input type="date" [(ngModel)]="to" [min]="from">
+    </label>
+
+    <button pButton type="button" (click)="load()" [disabled]="!validRange">
+      Prikaži
+    </button>
+
+    <button pButton type="button" (click)="generate()" [disabled]="!validRange">
+      Generiši
+    </button>
+  </fieldset>
+
+  @if (generationMessage()) {
+    <p role="status">{{ generationMessage() }}</p>
+  }
+
+  @if (unscheduled().length) {
+    <p>Predmeti bez termina</p>
+    @for (item of unscheduled(); track $index) {
+      <p>{{ item }}</p>
+    }
+  }
+
+  @if (lookupError()) {
+    <p role="alert">{{ lookupError() }}</p>
+  }
+
+  @if (busy()) {
+    <p role="status">Obrada zahteva…</p>
+  } @else if (error()) {
+    <p role="alert">{{ error() }}</p>
+  } @else if (exams(); as items) {
+    <p-table [value]="items" [showGridlines]="true">
+      <ng-template #header>
+        <tr>
+          <th scope="col">Predmet</th>
+          <th scope="col">Datum</th>
+          <th scope="col">Vreme</th>
+          <th scope="col">Učionica</th>
+          <th scope="col">Profesor</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-exam>
+        <tr>
+          <td>{{ subjectNames().get(exam.subjectId) ?? ('Predmet #' + exam.subjectId) }}</td>
+          <td>{{ exam.startTime | date:'dd.MM.yyyy.' }}</td>
+          <td>{{ exam.startTime | date:'HH:mm' }}–{{ exam.endTime | date:'HH:mm' }}</td>
+          <td>{{ exam.room.name }}</td>
+          <td>{{ professorNames().get(exam.teachingStaffId) ?? '—' }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr><td colspan="5">Nema zakazanih ispita u izabranom periodu.</td></tr>
+      </ng-template>
+    </p-table>
+  }
+}
