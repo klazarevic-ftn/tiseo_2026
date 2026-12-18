@@ -110,9 +110,7 @@ public class ExamScheduleService {
             List<Room> rooms, List<Exam> exams, Set<LocalDate> blockedDays
     ) {
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
-            if (blockedDays.contains(day)
-                    || day.getDayOfWeek() == DayOfWeek.SATURDAY
-                    || day.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            if (blockedDays.contains(day)) {
                 continue;
             }
 
