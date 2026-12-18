@@ -39,7 +39,6 @@ public class LectureScheduleService {
         LocalDateTime end = to.plusDays(1).atStartOfDay();
         List<Lecture> booked = new ArrayList<>(
                 lectures.findByStartTimeLessThanAndEndTimeGreaterThan(end, start));
-        List<Exam> bookedExams = exams.findByStartTimeLessThanAndEndTimeGreaterThan(end, start);
         List<Room> availableRooms = rooms.findAll();
         List<Lecture> created = new ArrayList<>();
         List<String> unscheduled = new ArrayList<>();
@@ -109,7 +108,7 @@ public class LectureScheduleService {
 
                 List<Lecture> weekly = findWeeklySlot(
                         course, type, missingWeeks, from, to, suitableRooms,
-                        booked, bookedExams, courses, cohorts);
+                        booked, courses, cohorts);
 
                 if (weekly.isEmpty()) {
                     booked.subList(firstNewBooking, booked.size()).clear();
@@ -134,7 +133,7 @@ public class LectureScheduleService {
     private List<Lecture> findWeeklySlot(
             Course course, Type type, List<LocalDate> weeks,
             LocalDate from, LocalDate to, List<Room> rooms,
-            List<Lecture> booked, List<Exam> bookedExams,
+            List<Lecture> booked,
             Map<Long, Course> courses, Map<Long, Cohort> cohorts
     ) {
         List<Integer> weekdays = IntStream.range(0, 5).boxed()
@@ -172,12 +171,7 @@ public class LectureScheduleService {
                                         || course.cohort().equals(cohorts.get(lecture.getSubjectId()))
                                         || sameProfessor(course, courses.get(lecture.getSubjectId()))));
 
-                        boolean examConflict = bookedExams.stream().anyMatch(exam ->
-                                overlaps(exam, start, end)
-                                        && (room.getId().equals(exam.getRoom().getId())
-                                        || course.professorId().equals(exam.getTeachingStaffId())));
-
-                        if (lectureConflict || examConflict) {
+                        if (lectureConflict) {
                             weekly.clear();
                             break;
                         }
