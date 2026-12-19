@@ -26,10 +26,15 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/exams/me").hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/exams/me",
+                                "/api/lectures/me",
+                                "/api/exam-registrations/me").hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/exam-registrations/me",
+                                "/api/exam-registrations/me/withdraw").hasRole("STUDENT")
                         .requestMatchers(HttpMethod.GET, "/api/exams/*")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
-                        .requestMatchers(HttpMethod.GET, "/api/lectures/me").hasRole("STUDENT")
                         .requestMatchers("/api/**").hasRole("ADMINISTRATOR")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth

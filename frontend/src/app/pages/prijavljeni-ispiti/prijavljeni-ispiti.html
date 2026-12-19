@@ -1,0 +1,39 @@
+@if (loading()) {
+  <p>Učitavanje prijavljenih ispita…</p>
+} @else if (error()) {
+  <p>Učitavanje prijavljenih ispita nije uspelo.</p>
+} @else {
+  <p-table [value]="registrations()" [showGridlines]="true">
+    <ng-template #header>
+      <tr>
+        <th>Predmet</th>
+        <th>Datum i vreme</th>
+        <th>Učionica</th>
+        <th>Odjava</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-registration>
+      <tr>
+        <td>{{ subjectNames().get(registration.subjectId) ?? '—' }}</td>
+        <td>{{ registration.startTime | date: 'dd.MM.yyyy. HH:mm' }}</td>
+        <td>{{ registration.roomName }}</td>
+        <td>
+          <input
+            #withdrawCheckbox
+            type="checkbox"
+            [checked]="selectedIds().includes(registration.registrationId)"
+            [attr.aria-label]="'Odjava ispita: ' + (subjectNames().get(registration.subjectId) ?? registration.subjectId)"
+            (change)="toggleRegistration(registration.registrationId, withdrawCheckbox.checked)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="4">Nemate prijavljenih ispita.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+}

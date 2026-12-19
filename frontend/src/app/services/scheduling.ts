@@ -32,6 +32,15 @@ interface ScheduleResult {
   unscheduled: string[];
 }
 
+export interface ExamRegistration {
+  registrationId: number;
+  examId: number;
+  subjectId: number;
+  startTime: string;
+  roomName: string;
+  teachingStaffId: number;
+}
+
 @Service()
 export class Scheduling {
   private http = inject(HttpClient);
@@ -48,6 +57,14 @@ export class Scheduling {
     return this.http.get<Exam[]>('/api/exams', {
       params: { from, to },
     });
+  }
+
+  getMyExams() {
+    return this.http.get<Exam[]>('/api/exams/me');
+  }
+
+  getMyExamRegistrations() {
+    return this.http.get<ExamRegistration[]>('/api/exam-registrations/me');
   }
 
   generateExams(semester: Semester, from: string, to: string) {

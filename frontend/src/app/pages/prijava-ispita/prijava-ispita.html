@@ -1,0 +1,55 @@
+@if (loading()) {
+  <p>Učitavanje ispita…</p>
+} @else if (error()) {
+  <p>Učitavanje ispita nije uspelo.</p>
+} @else {
+  <p-table [value]="exams()" [showGridlines]="true">
+    <ng-template #header>
+      <tr>
+        <th>Predmet</th>
+        <th>Datum i vreme</th>
+        <th>Učionica</th>
+        <th>Prijava</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-exam>
+      <tr>
+        <td>{{ subjectNames().get(exam.subjectId) }}</td>
+        <td>{{ exam.startTime | date: 'dd.MM.yyyy. HH:mm' }}</td>
+        <td>{{ exam.room.name }}</td>
+        <td>
+          <label>
+            <input
+              #examCheckbox
+              type="checkbox"
+              [checked]="registeredIds().has(exam.id) || selectedIds().includes(exam.id)"
+              [disabled]="registeredIds().has(exam.id)"
+              [attr.aria-label]="'Prijava ispita: ' + subjectNames().get(exam.subjectId)"
+              (change)="toggleExam(exam.id, examCheckbox.checked)"
+            />
+            @if (registeredIds().has(exam.id)) {
+              Već prijavljen
+            }
+          </label>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="4">Nema predstojećih ispita.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <p><strong>Ukupno za prijavu</strong> {{ total() | number: '1.2-2' }} RSD</p>
+  <p>
+    <strong>Raspoloživa sredstva</strong>
+    @if (balance() !== null) {
+      {{ balance() | number: '1.2-2' }} RSD
+    } @else {
+      Stanje nije dostupno.
+    }
+  </p>
+}

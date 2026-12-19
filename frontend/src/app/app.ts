@@ -121,6 +121,11 @@ export class App implements OnInit {
           routerLink: '/ispiti/prijava',
           visible: keycloak.hasRealmRole('STUDENT'),
         },
+        {
+          label: 'Prijavljeni ispiti',
+          routerLink: '/ispiti/prijavljeni',
+          visible: keycloak.hasRealmRole('STUDENT'),
+        },
       ],
     },
     {
