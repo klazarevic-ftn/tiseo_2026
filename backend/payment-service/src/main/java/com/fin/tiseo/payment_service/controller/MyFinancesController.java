@@ -76,20 +76,21 @@ public class MyFinancesController {
     }
 
     private History buildHistory(StudentAccount account) {
-        Long studentId = account.getStudentId();
-
-        var deposits = payments.findAll(studentId).stream()
+        var deposits = payments.findAll(account.getStudentId()).stream()
                 .map(payment -> new Entry(
                         "uplata-" + payment.getId(), "Uplata", "Uplata",
                         payment.getReceivedAt(), payment.getAmount()));
 
-        var expenses = transactions.findAll(account.getId()).stream()
-                .filter(transaction -> transaction.getAmount().signum() < 0)
+        var costsAndRefunds = transactions.findAll(account.getId()).stream()
+                .filter(transaction -> transaction.getAmount().signum() < 0
+                        || transaction.getPurpose().startsWith("Povraćaj za prijavu ispita #"))
                 .map(transaction -> new Entry(
-                        "trosak-" + transaction.getId(), "Trošak", transaction.getPurpose(),
+                        "transakcija-" + transaction.getId(),
+                        transaction.getAmount().signum() < 0 ? "Trošak" : "Povraćaj",
+                        transaction.getPurpose(),
                         transaction.getCreatedAt(), transaction.getAmount()));
 
-        return new History(account.getBalance(), Stream.concat(deposits, expenses)
+        return new History(account.getBalance(), Stream.concat(deposits, costsAndRefunds)
                 .sorted((first, second) -> second.date().compareTo(first.date()))
                 .toList());
     }
