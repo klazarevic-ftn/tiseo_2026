@@ -40,6 +40,24 @@ export class App implements OnInit {
   };
   menuItems: MenuItem[] = [
     {
+      id: 'indeks',
+      label: 'Indeks',
+      toggleable: true,
+      items: [
+        { label: 'Profil', routerLink: '/profil' },
+        {
+          label: 'Dokumenta',
+          routerLink: '/dokumenta',
+          visible: keycloak.hasRealmRole('STUDENT') || keycloak.hasRealmRole('ADMINISTRATOR'),
+        },
+        {
+          label: 'Finansijska kartica',
+          routerLink: '/finansije',
+          visible: keycloak.hasRealmRole('STUDENT') || keycloak.hasRealmRole('ADMINISTRATOR'),
+        },
+      ],
+    },
+    {
       id: 'administracija',
       label: 'Administracija',
       toggleable: true,
@@ -63,24 +81,6 @@ export class App implements OnInit {
           label: 'Raspored ispita',
           routerLink: '/administracija/raspored-ispita',
           visible: keycloak.hasRealmRole('ADMINISTRATOR'),
-        },
-      ],
-    },
-    {
-      id: 'indeks',
-      label: 'Indeks',
-      toggleable: true,
-      items: [
-        { label: 'Profil', routerLink: '/profil' },
-        {
-          label: 'Dokumenta',
-          routerLink: '/dokumenta',
-          visible: keycloak.hasRealmRole('STUDENT') || keycloak.hasRealmRole('ADMINISTRATOR'),
-        },
-        {
-          label: 'Finansijska kartica',
-          routerLink: '/finansije',
-          visible: keycloak.hasRealmRole('STUDENT') || keycloak.hasRealmRole('ADMINISTRATOR'),
         },
       ],
     },
