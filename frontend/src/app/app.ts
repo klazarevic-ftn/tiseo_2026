@@ -48,12 +48,12 @@ export class App implements OnInit {
         {
           label: 'Dokumenta',
           routerLink: '/dokumenta',
-          visible: keycloak.hasRealmRole('STUDENT') || keycloak.hasRealmRole('ADMINISTRATOR'),
+          visible: keycloak.hasRealmRole('STUDENT'),
         },
         {
           label: 'Finansijska kartica',
           routerLink: '/finansije',
-          visible: keycloak.hasRealmRole('STUDENT') || keycloak.hasRealmRole('ADMINISTRATOR'),
+          visible: keycloak.hasRealmRole('STUDENT'),
         },
       ],
     },
@@ -68,18 +68,13 @@ export class App implements OnInit {
           routerLink: '/administracija/novi-korisnik',
         },
         {
-          label: 'Studijski programi i predmeti',
-          routerLink: '/studije',
+          label: 'Dokumenta',
+          routerLink: '/dokumenta',
           visible: keycloak.hasRealmRole('ADMINISTRATOR'),
         },
         {
-          label: 'Raspored nastave',
-          routerLink: '/raspored-i-realizacija',
-          visible: keycloak.hasRealmRole('ADMINISTRATOR'),
-        },
-        {
-          label: 'Raspored ispita',
-          routerLink: '/administracija/raspored-ispita',
+          label: 'Finansijska kartica',
+          routerLink: '/finansije',
           visible: keycloak.hasRealmRole('ADMINISTRATOR'),
         },
       ],
@@ -95,11 +90,6 @@ export class App implements OnInit {
           visible: keycloak.hasRealmRole('STUDENT'),
         },
         {
-          label: 'Moji predmeti',
-          routerLink: '/studije/moji-predmeti',
-          visible: keycloak.hasRealmRole('STAFF'),
-        },
-        {
           label: 'Položeni predmeti',
           routerLink: '/ispiti/polozeni',
           visible: keycloak.hasRealmRole('STUDENT'),
@@ -108,6 +98,21 @@ export class App implements OnInit {
           label: 'Nepoloženi predmeti',
           routerLink: '/ispiti/nepolozeni',
           visible: keycloak.hasRealmRole('STUDENT'),
+        },
+        {
+          label: 'Moji predmeti',
+          routerLink: '/studije/moji-predmeti',
+          visible: keycloak.hasRealmRole('STAFF'),
+        },
+        {
+          label: 'Studijski programi i predmeti',
+          routerLink: '/studije',
+          visible: keycloak.hasRealmRole('ADMINISTRATOR'),
+        },
+        {
+          label: 'Raspored nastave',
+          routerLink: '/raspored-i-realizacija',
+          visible: keycloak.hasRealmRole('ADMINISTRATOR'),
         },
       ],
     },
@@ -125,6 +130,11 @@ export class App implements OnInit {
           label: 'Prijavljeni ispiti',
           routerLink: '/ispiti/prijavljeni',
           visible: keycloak.hasRealmRole('STUDENT'),
+        },
+        {
+          label: 'Raspored ispita',
+          routerLink: '/administracija/raspored-ispita',
+          visible: keycloak.hasRealmRole('ADMINISTRATOR'),
         },
       ],
     },
