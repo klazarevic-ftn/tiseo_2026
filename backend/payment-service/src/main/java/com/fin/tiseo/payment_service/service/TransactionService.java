@@ -87,36 +87,8 @@ public class TransactionService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Račun studenta nije pronađen."));
 
-        List<String> purposes = examIds.stream()
-                .map(examId -> "Prijava ispita #" + examId)
-                .toList();
-
-        List<Transaction> history = repository.findByStudentAccountId(account.getId());
-        var refundPurposes = new java.util.HashSet<String>();
-
-        for (Transaction transaction : history) {
-            if (transaction.getAmount().signum() > 0) {
-                refundPurposes.add(transaction.getPurpose());
-            }
-        }
-
-        Map<String, Long> chargeIds = new HashMap<>();
-        for (Transaction transaction : history) {
-            String refundPurpose = "Povraćaj za prijavu ispita #" + transaction.getId();
-            if (transaction.getAmount().signum() < 0
-                    && purposes.contains(transaction.getPurpose())
-                    && !refundPurposes.contains(refundPurpose)) {
-                chargeIds.putIfAbsent(transaction.getPurpose(), transaction.getId());
-            }
-        }
-
-        List<String> newPurposes = purposes.stream()
-                .distinct()
-                .filter(purpose -> !chargeIds.containsKey(purpose))
-                .toList();
-
         BigDecimal fee = BigDecimal.valueOf(200);
-        BigDecimal total = fee.multiply(BigDecimal.valueOf(newPurposes.size()));
+        BigDecimal total = fee.multiply(BigDecimal.valueOf(examIds.size()));
         BigDecimal balance = account.getBalance().subtract(total);
 
         if (balance.signum() < 0) {
@@ -125,18 +97,12 @@ public class TransactionService {
         }
 
         OffsetDateTime now = OffsetDateTime.now();
-        for (String purpose : newPurposes) {
-            Transaction charge = new Transaction();
-            charge.setStudentAccount(account);
-            charge.setPurpose(purpose);
-            charge.setAmount(fee.negate());
-            charge.setCreatedAt(now);
-
-            chargeIds.put(purpose, repository.save(charge).getId());
-        }
+        List<Long> transactionIds = examIds.stream()
+                .map(examId -> saveExamTransaction(account, "Prijava ispita", fee.negate(), now))
+                .toList();
 
         account.setBalance(balance);
-        return purposes.stream().map(chargeIds::get).toList();
+        return transactionIds;
     }
 
     @Transactional
@@ -145,43 +111,32 @@ public class TransactionService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Račun studenta nije pronađen."));
 
-        Map<Long, Transaction> charges = new HashMap<>();
-        Map<String, Long> refunds = new HashMap<>();
-
-        for (Transaction transaction : repository.findByStudentAccountId(account.getId())) {
-            if (transaction.getAmount().signum() < 0
-                    && transaction.getPurpose().startsWith("Prijava ispita #")) {
-                charges.put(transaction.getId(), transaction);
-            } else if (transaction.getAmount().signum() > 0) {
-                refunds.put(transaction.getPurpose(), transaction.getId());
-            }
-        }
-
-        if (!charges.keySet().containsAll(chargeIds)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Neka od izabranih naplata nije pronađena.");
-        }
-
-        for (Long chargeId : chargeIds) {
-            String purpose = "Povraćaj za prijavu ispita #" + chargeId;
-            if (refunds.containsKey(purpose)) {
-                continue;
-            }
-
-            BigDecimal amount = charges.get(chargeId).getAmount().negate();
-
-            Transaction refund = new Transaction();
-            refund.setStudentAccount(account);
-            refund.setPurpose(purpose);
-            refund.setAmount(amount);
-            refund.setCreatedAt(OffsetDateTime.now());
-
-            refunds.put(purpose, repository.save(refund).getId());
-            account.setBalance(account.getBalance().add(amount));
-        }
-
-        return chargeIds.stream()
-                .map(chargeId -> refunds.get("Povraćaj za prijavu ispita #" + chargeId))
+        List<Transaction> charges = chargeIds.stream()
+                .distinct()
+                .map(chargeId -> repository.findById(chargeId)
+                        .filter(charge -> account.getId().equals(charge.getStudentAccount().getId())
+                                && charge.getAmount().signum() < 0)
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST, "Neka od izabranih naplata nije pronađena.")))
                 .toList();
+
+        OffsetDateTime now = OffsetDateTime.now();
+
+        return charges.stream().map(charge -> {
+            BigDecimal amount = charge.getAmount().negate();
+            account.setBalance(account.getBalance().add(amount));
+            return saveExamTransaction(account, "Odjava ispita", amount, now);
+        }).toList();
+    }
+
+    private Long saveExamTransaction(
+            StudentAccount account, String purpose, BigDecimal amount, OffsetDateTime now
+    ) {
+        Transaction transaction = new Transaction();
+        transaction.setStudentAccount(account);
+        transaction.setPurpose(purpose);
+        transaction.setAmount(amount);
+        transaction.setCreatedAt(now);
+        return repository.save(transaction).getId();
     }
 }

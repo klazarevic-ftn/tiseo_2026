@@ -76,14 +76,18 @@ public class MyFinancesController {
     }
 
     private History buildHistory(StudentAccount account) {
-        var deposits = payments.findAll(account.getStudentId()).stream()
+        var paymentsForStudent = payments.findAll(account.getStudentId());
+        var depositTransactionIds = paymentsForStudent.stream()
+                .map(payment -> payment.getTransaction().getId())
+                .toList();
+
+        var deposits = paymentsForStudent.stream()
                 .map(payment -> new Entry(
                         "uplata-" + payment.getId(), "Uplata", "Uplata",
                         payment.getReceivedAt(), payment.getAmount()));
 
         var costsAndRefunds = transactions.findAll(account.getId()).stream()
-                .filter(transaction -> transaction.getAmount().signum() < 0
-                        || transaction.getPurpose().startsWith("Povraćaj za prijavu ispita #"))
+                .filter(transaction -> !depositTransactionIds.contains(transaction.getId()))
                 .map(transaction -> new Entry(
                         "transakcija-" + transaction.getId(),
                         transaction.getAmount().signum() < 0 ? "Trošak" : "Povraćaj",
@@ -94,7 +98,7 @@ public class MyFinancesController {
                 .sorted((first, second) -> second.date().compareTo(first.date()))
                 .toList());
     }
-
+    
     public record History(BigDecimal balance, List<Entry> entries) {}
 
     public record Entry(String id, String type, String description,

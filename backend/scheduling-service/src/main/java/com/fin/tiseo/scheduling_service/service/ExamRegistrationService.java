@@ -97,7 +97,7 @@ public class ExamRegistrationService {
     @Transactional
     public void withdraw(List<Long> registrationIds, Jwt jwt) {
         List<Long> selectedIds = registrationIds.stream().distinct().toList();
-        List<ExamRegistration> selected = repository.findAllById(selectedIds);
+        List<ExamRegistration> selected = repository.findByIdInOrderByIdAsc(selectedIds);
         List<Long> studentIds = users.currentStudentIds(jwt);
 
         if (selected.isEmpty() || selected.size() != selectedIds.size()) {

@@ -39,15 +39,7 @@
       <tr>
         <td>{{ entry.date | date:'dd.MM.yyyy. HH:mm' }}</td>
         <td>{{ entry.type }}</td>
-        <td>
-          @if (entry.description.startsWith('Prijava ispita #')) {
-            Prijava ispita
-          } @else if (entry.description.startsWith('Povraćaj za prijavu ispita #')) {
-            Odjava ispita
-          } @else {
-            {{ entry.description }}
-          }
-        </td>
+        <td>{{ entry.description }}</td>
         <td>{{ entry.amount | number:'1.2-2' }} RSD</td>
       </tr>
     </ng-template>
