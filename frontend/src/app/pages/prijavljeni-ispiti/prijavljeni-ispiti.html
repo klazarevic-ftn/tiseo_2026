@@ -23,6 +23,7 @@
             #withdrawCheckbox
             type="checkbox"
             [checked]="selectedIds().includes(registration.registrationId)"
+            [disabled]="submitting()"
             [attr.aria-label]="'Odjava ispita: ' + (subjectNames().get(registration.subjectId) ?? registration.subjectId)"
             (change)="toggleRegistration(registration.registrationId, withdrawCheckbox.checked)"
           />
@@ -36,4 +37,18 @@
       </tr>
     </ng-template>
   </p-table>
+
+  <p><strong>Ukupno za povraćaj</strong> {{ refundTotal() | number: '1.2-2' }} RSD</p>
+
+  <button
+    type="button"
+    [disabled]="submitting() || selectedIds().length === 0"
+    (click)="withdraw()"
+  >
+    Odjavi
+  </button>
+
+  @if (actionError()) {
+    <p role="alert">{{ actionError() }}</p>
+  }
 }

@@ -24,7 +24,7 @@
               #examCheckbox
               type="checkbox"
               [checked]="registeredIds().has(exam.id) || selectedIds().includes(exam.id)"
-              [disabled]="registeredIds().has(exam.id)"
+              [disabled]="submitting() || registeredIds().has(exam.id)"
               [attr.aria-label]="'Prijava ispita: ' + subjectNames().get(exam.subjectId)"
               (change)="toggleExam(exam.id, examCheckbox.checked)"
             />
@@ -52,4 +52,16 @@
       Stanje nije dostupno.
     }
   </p>
+
+  <button
+    type="button"
+    [disabled]="submitting() || selectedIds().length === 0 || balance() === null"
+    (click)="register()"
+  >
+    Prijavi
+  </button>
+
+  @if (actionError()) {
+    <p role="alert">{{ actionError() }}</p>
+  }
 }

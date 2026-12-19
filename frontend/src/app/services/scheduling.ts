@@ -67,6 +67,14 @@ export class Scheduling {
     return this.http.get<ExamRegistration[]>('/api/exam-registrations/me');
   }
 
+  registerExams(examIds: number[]) {
+    return this.http.post<void>('/api/exam-registrations/me', { examIds });
+  }
+
+  withdrawExams(registrationIds: number[]) {
+    return this.http.post<void>('/api/exam-registrations/me/withdraw', { registrationIds });
+  }
+
   generateExams(semester: Semester, from: string, to: string) {
     return this.http.post<ScheduleResult>('/api/exams/generate', {
       semester,

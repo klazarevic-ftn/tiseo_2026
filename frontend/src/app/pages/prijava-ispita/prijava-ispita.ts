@@ -26,11 +26,21 @@ export class PrijavaIspita implements OnInit {
   balance = signal<number | null>(null);
   loading = signal(true);
   error = signal(false);
+  submitting = signal(false);
+  actionError = signal('');
 
   fee = 200;
   total = computed(() => this.selectedIds().length * this.fee);
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.error.set(false);
+    this.balance.set(null);
+
     forkJoin({
       exams: this.scheduling.getMyExams(),
       registrations: this.scheduling.getMyExamRegistrations(),
@@ -63,8 +73,53 @@ export class PrijavaIspita implements OnInit {
   }
 
   toggleExam(examId: number, checked: boolean): void {
+    this.actionError.set('');
     this.selectedIds.update((ids) =>
       checked ? [...ids, examId] : ids.filter((id) => id !== examId),
     );
+  }
+
+  register(): void {
+    const examIds = this.selectedIds();
+    const balance = this.balance();
+    const total = this.total();
+
+    if (this.submitting() || examIds.length === 0 || balance === null) {
+      return;
+    }
+
+    if (balance < total) {
+      window.alert('Nemate dovoljno sredstava za prijavu izabranih ispita.');
+      return;
+    }
+
+    const format = new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+    if (
+      !window.confirm(
+        `Prijaviti izabrane ispite?\n\n` +
+          `Ukupno za prijavu: ${format.format(total)} RSD\n` +
+          `Preostalo stanje: ${format.format(balance - total)} RSD`,
+      )
+    ) {
+      return;
+    }
+
+    this.actionError.set('');
+    this.submitting.set(true);
+    this.scheduling.registerExams(examIds).subscribe({
+      next: () => {
+        this.selectedIds.set([]);
+        this.submitting.set(false);
+        this.load();
+      },
+      error: () => {
+        this.submitting.set(false);
+        this.actionError.set('Prijava ispita nije uspela.');
+      },
+    });
   }
 }
