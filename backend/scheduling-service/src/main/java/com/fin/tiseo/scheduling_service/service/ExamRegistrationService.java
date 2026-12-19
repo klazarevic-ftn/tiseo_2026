@@ -62,7 +62,8 @@ public class ExamRegistrationService {
                     HttpStatus.BAD_REQUEST, "Neki od izabranih ispita nisu dostupni za prijavu.");
         }
 
-        if (repository.existsByStudentIdAndExam_IdIn(studentId, selectedIds)) {
+        if (repository.existsByStudentIdAndExam_IdInAndRefundTransactionIdIsNull(
+                studentId, selectedIds)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Za neki od izabranih termina već postoji prijava.");
         }

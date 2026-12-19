@@ -91,10 +91,21 @@ public class TransactionService {
                 .map(examId -> "Prijava ispita #" + examId)
                 .toList();
 
+        List<Transaction> history = repository.findByStudentAccountId(account.getId());
+        var refundPurposes = new java.util.HashSet<String>();
+
+        for (Transaction transaction : history) {
+            if (transaction.getAmount().signum() > 0) {
+                refundPurposes.add(transaction.getPurpose());
+            }
+        }
+
         Map<String, Long> chargeIds = new HashMap<>();
-        for (Transaction transaction : repository.findByStudentAccountId(account.getId())) {
+        for (Transaction transaction : history) {
+            String refundPurpose = "Povraćaj za prijavu ispita #" + transaction.getId();
             if (transaction.getAmount().signum() < 0
-                    && purposes.contains(transaction.getPurpose())) {
+                    && purposes.contains(transaction.getPurpose())
+                    && !refundPurposes.contains(refundPurpose)) {
                 chargeIds.putIfAbsent(transaction.getPurpose(), transaction.getId());
             }
         }
@@ -121,8 +132,7 @@ public class TransactionService {
             charge.setAmount(fee.negate());
             charge.setCreatedAt(now);
 
-            Transaction saved = repository.save(charge);
-            chargeIds.put(purpose, saved.getId());
+            chargeIds.put(purpose, repository.save(charge).getId());
         }
 
         account.setBalance(balance);

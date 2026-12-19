@@ -9,5 +9,6 @@ public interface ExamRegistrationRepository
 
     List<ExamRegistration> findByStudentIdAndRefundTransactionIdIsNull(Long studentId);
 
-    boolean existsByStudentIdAndExam_IdIn(Long studentId, List<Long> examIds);
+    boolean existsByStudentIdAndExam_IdInAndRefundTransactionIdIsNull(
+            Long studentId, List<Long> examIds);
 }
