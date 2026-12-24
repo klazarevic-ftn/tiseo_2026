@@ -1,0 +1,40 @@
+.search-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  input {
+    flex: 1;
+    padding: 0.6rem;
+    font: inherit;
+  }
+}
+
+.staff-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+  }
+}
+
+.staff-results tbody tr[tabindex] {
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(128 128 128 / 15%);
+  }
+}
+
+.staff-profile th,
+.staff-profile td {
+  padding: 0.35rem 0.75rem;
+  text-align: left;
+}

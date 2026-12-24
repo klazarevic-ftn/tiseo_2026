@@ -3,7 +3,8 @@ import {
   inject,
   OnDestroy,
   OnInit,
-  signal
+  signal,
+  input
 } from '@angular/core';
 import {
   DomSanitizer,
@@ -53,7 +54,10 @@ export class Dokumenta implements OnInit, OnDestroy {
   previewLoading = signal(false);
   previewError = signal('');
 
+  profileStudent = input<StudentDetails | null>(null);
+
   ngOnInit(): void {
+    this.selectedStudent.set(this.profileStudent());
     this.loadDocuments();
   }
 

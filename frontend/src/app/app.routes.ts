@@ -11,6 +11,8 @@ import { RasporedIRealizacija } from './pages/raspored-i-realizacija/raspored-i-
 import { RasporedIspita } from './pages/raspored-ispita/raspored-ispita';
 import { PrijavaIspita } from './pages/prijava-ispita/prijava-ispita';
 import { PrijavljeniIspiti } from './pages/prijavljeni-ispiti/prijavljeni-ispiti';
+import { Studenti } from './pages/studenti/studenti';
+import { Osoblje } from './pages/osoblje/osoblje';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'profil', pathMatch: 'full' },
@@ -26,4 +28,6 @@ export const routes: Routes = [
   { path: 'administracija/raspored-ispita', component: RasporedIspita },
   { path: 'ispiti/prijava', component: PrijavaIspita },
   { path: 'ispiti/prijavljeni', component: PrijavljeniIspiti },
+  { path: 'administracija/studenti', component: Studenti },
+  { path: 'administracija/osoblje', component: Osoblje },
 ];

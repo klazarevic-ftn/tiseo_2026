@@ -53,3 +53,25 @@
   gap: 0.5rem;
   margin-top: 1rem;
 }
+
+.profile-results {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+  }
+
+  tbody tr {
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: rgb(128 128 128 / 15%);
+    }
+  }
+}

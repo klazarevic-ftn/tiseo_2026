@@ -63,4 +63,23 @@ export class User {
   getTeachingStaff() {
     return this.http.get<TeachingStaff[]>('/api/teaching-staff');
   }
+
+  getUserProfile(userId: number) {
+    return this.http.get<UserProfile & { user: UserDetails & { uci: string } }>(
+      `/api/users/${userId}`,
+    );
+  }
+
+  updateUserProfile(
+    userId: number,
+    user: CreateUserRequest['user'],
+    studentId: number | null,
+    index: string | null,
+  ) {
+    return this.http.put<UserProfile>(`/api/users/${userId}`, {
+      user,
+      studentId,
+      index,
+    });
+  }
 }

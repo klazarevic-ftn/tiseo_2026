@@ -3,7 +3,8 @@ import {
   inject,
   OnDestroy,
   output,
-  signal
+  signal,
+  input
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
@@ -31,6 +32,9 @@ export class StudentSearch implements OnDestroy {
   loading = signal(false);
   searched = signal(false);
   error = signal('');
+
+  profileMode = input(false);
+  profileStudent = input<StudentDetails | null>(null);
 
   updateQuery(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -65,16 +69,15 @@ export class StudentSearch implements OnDestroy {
   }
 
   selectStudent(student: StudentDetails): void {
+    if (this.profileMode()) {
+      this.studentSelected.emit(student);
+      return;
+    }
+
     this.selectedStudent.set(student);
     this.results.set([]);
     this.searched.set(false);
-
     this.studentSelected.emit(student);
-  }
-
-  clearSelection(): void {
-    this.query.set('');
-    this.resetResults();
   }
 
   private resetResults(): void {
@@ -87,6 +90,11 @@ export class StudentSearch implements OnDestroy {
     this.error.set('');
 
     this.studentSelected.emit(null);
+  }
+
+  clearSelection(): void {
+    this.query.set('');
+    this.resetResults();
   }
 
   ngOnDestroy(): void {

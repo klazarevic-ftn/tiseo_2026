@@ -121,4 +121,10 @@ export class Curriculum {
       ? this.http.post<Subject>(url, subject)
       : this.http.put<Subject>(`${url}/${id}`, subject);
   }
+
+  getTeachingAssignmentsByStaff(teachingStaffId: number) {
+    return this.http.get<TeachingAssignment[]>('/api/teaching-assignments', {
+      params: { teachingStaffId },
+    });
+  }
 }

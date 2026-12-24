@@ -1,7 +1,6 @@
 <form class="search-form" (submit)="search($event)">
   <label>
     Pretraga studenata
-
     <input
       type="search"
       placeholder="Ime, prezime, email ili broj indeksa"
@@ -29,21 +28,51 @@
   <p role="alert">{{ error() }}</p>
 }
 
-@if (results().length > 0) {
-  <ul class="search-results">
-    @for (student of results(); track student.id) {
-      <li>
-        <button type="button" (click)="selectStudent(student)">
-          <strong>{{ student.index }}</strong>
-          —
-          {{ student.user.lastName }}
-          {{ student.user.middleName || '' }}
-          {{ student.user.firstName }}
-        </button>
-      </li>
-    }
-  </ul>
-} @else if (searched() && !loading() && !error()) {
+@if (results().length > 0 && !profileStudent()) {
+  @if (profileMode()) {
+    <table class="profile-results">
+      <thead>
+      <tr>
+        <th scope="col">Indeks</th>
+        <th scope="col">Prezime i ime</th>
+        <th scope="col">Email</th>
+      </tr>
+      </thead>
+      <tbody>
+        @for (student of results(); track student.id) {
+          <tr
+            tabindex="0"
+            (click)="selectStudent(student)"
+            (keydown.enter)="selectStudent(student)"
+            (keydown.space)="$event.preventDefault(); selectStudent(student)"
+          >
+            <td>{{ student.index }}</td>
+            <td>
+              {{ student.user.lastName }}
+              {{ student.user.middleName || '' }}
+              {{ student.user.firstName }}
+            </td>
+            <td>{{ student.user.email }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <ul class="search-results">
+      @for (student of results(); track student.id) {
+        <li>
+          <button type="button" (click)="selectStudent(student)">
+            <strong>{{ student.index }}</strong>
+            —
+            {{ student.user.lastName }}
+            {{ student.user.middleName || '' }}
+            {{ student.user.firstName }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+} @else if (results().length === 0 && searched() && !loading() && !error()) {
   <p>Nema pronađenih studenata.</p>
 }
 

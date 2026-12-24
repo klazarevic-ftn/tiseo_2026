@@ -1,0 +1,101 @@
+<h1>Osoblje</h1>
+
+@if (isAdmin) {
+  <form class="search-form" (submit)="search($event)">
+    <label for="staff-search">Pretraga osoblja</label>
+    <input
+      #searchInput
+      id="staff-search"
+      type="search"
+      placeholder="Ime, prezime ili email"
+      minlength="2"
+      required
+      [value]="query()"
+      (input)="updateQuery(searchInput.value)"
+    >
+    <button type="submit" [disabled]="loading() || searchError() || query().trim().length < 2">
+      Pretraži
+    </button>
+  </form>
+
+  @if (searchError()) {
+    <p role="alert">Učitavanje osoblja nije uspelo.</p>
+  }
+
+  @if (selectedStaff(); as person) {
+    <button type="button" (click)="backToSearch()">Nazad na pretragu</button>
+
+    <h2>{{ person.user.firstName }} {{ person.user.lastName }}</h2>
+
+    <p-tabs value="profil">
+      <p-tablist>
+        <p-tab value="profil">Profil</p-tab>
+        <p-tab value="predmeti">Predmeti</p-tab>
+      </p-tablist>
+
+      <p-tabpanels>
+        <p-tabpanel value="profil">
+          <app-admin-profile-editor
+            [userId]="person.user.id"
+            (saved)="applyProfile($event)"
+          />
+        </p-tabpanel>
+
+        <p-tabpanel value="predmeti">
+          @if (assignmentsError()) {
+            <p role="alert">Učitavanje predmeta nije uspelo.</p>
+          } @else if (assignments(); as items) {
+            <table class="staff-table">
+              <thead>
+              <tr>
+                <th scope="col">Predmet</th>
+                <th scope="col">Studijski program</th>
+                <th scope="col">Uloga</th>
+              </tr>
+              </thead>
+              <tbody>
+                @for (assignment of items; track assignment.id) {
+                  <tr>
+                    <td>{{ assignment.subject.name }}</td>
+                    <td>{{ assignment.subject.studyProgram.name }}</td>
+                    <td>{{ roleLabels[assignment.role] }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3">Nema dodeljenih predmeta.</td></tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p>Učitavanje predmeta…</p>
+          }
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  } @else if (searchTerm()) {
+    <table class="staff-table staff-results">
+      <thead>
+      <tr>
+        <th scope="col">Prezime i ime</th>
+        <th scope="col">Email</th>
+      </tr>
+      </thead>
+      <tbody>
+        @for (person of matches(); track person.id) {
+          <tr
+            tabindex="0"
+            (click)="openProfile(person)"
+            (keydown.enter)="openProfile(person)"
+            (keydown.space)="$event.preventDefault(); openProfile(person)"
+          >
+            <td>{{ person.user.lastName }} {{ person.user.firstName }}</td>
+            <td>{{ person.user.email }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="2">Nema pronađenog osoblja.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+} @else {
+  <p>Pristup je dozvoljen administratorima.</p>
+}

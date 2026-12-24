@@ -1,9 +1,9 @@
-<h1>Dokumenta</h1>
+@if (!profileStudent()) {
+  <h1>Dokumenta</h1>
 
-@if (isAdmin) {
-  <app-student-search
-    (studentSelected)="onStudentSelected($event)"
-  />
+  @if (isAdmin) {
+    <app-student-search (studentSelected)="onStudentSelected($event)" />
+  }
 }
 
 @if (isStudent) {

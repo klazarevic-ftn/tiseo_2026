@@ -2,12 +2,13 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Curriculum, type StudyProgram } from '../../services/curriculum';
 import { User, type CreateUserRequest } from '../../services/user';
-import { formatDate } from '@angular/common';
+import { formatDate, NgTemplateOutlet } from '@angular/common';
+import { TabsModule } from 'primeng/tabs';
 import { TableModule } from 'primeng/table';
 
 @Component({
   selector: 'app-novi-korisnik',
-  imports: [FormsModule, TableModule],
+  imports: [FormsModule, TableModule, TabsModule, NgTemplateOutlet],
   templateUrl: './novi-korisnik.html',
   styleUrl: './novi-korisnik.scss',
 })
@@ -82,6 +83,17 @@ export class NoviKorisnik implements OnInit {
       });
   }
 
+  selectType(value: string | number | undefined): void {
+    if (this.saving() || this.pendingStudentId() !== null
+      || (value !== 'STUDENT' && value !== 'STAFF')) {
+      return;
+    }
+
+    this.form.type = value;
+    this.error.set('');
+    this.success.set('');
+  }
+
   private enroll(studentId: number, programId: number, startDate: string): void {
     this.curriculum.createEnrollment(studentId, programId, startDate).subscribe({
       next: () => this.finish('Student je kreiran i upisan.'),
@@ -93,8 +105,9 @@ export class NoviKorisnik implements OnInit {
   }
 
   private finish(message: string): void {
+    const type = this.form.type;
     this.pendingStudentId.set(null);
-    this.form = this.emptyForm();
+    this.form = { ...this.emptyForm(), type };
     this.studyProgramId = null;
     this.saving.set(false);
     this.success.set(message);

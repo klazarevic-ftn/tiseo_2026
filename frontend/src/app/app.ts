@@ -66,15 +66,16 @@ export class App implements OnInit {
         {
           label: 'Novi korisnik',
           routerLink: '/administracija/novi-korisnik',
-        },
-        {
-          label: 'Dokumenta',
-          routerLink: '/dokumenta',
           visible: keycloak.hasRealmRole('ADMINISTRATOR'),
         },
         {
-          label: 'Finansijska kartica',
-          routerLink: '/finansije',
+          label: 'Studenti',
+          routerLink: '/administracija/studenti',
+          visible: keycloak.hasRealmRole('ADMINISTRATOR'),
+        },
+        {
+          label: 'Osoblje',
+          routerLink: '/administracija/osoblje',
           visible: keycloak.hasRealmRole('ADMINISTRATOR'),
         },
       ],
