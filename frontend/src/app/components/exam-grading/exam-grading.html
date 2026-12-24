@@ -103,7 +103,7 @@
     </p-table>
 
     @if (rows().length > 0) {
-      <div style="display: flex; justify-content: flex-end;">
+      <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
         <button type="button" [disabled]="saving() || !hasChanges()" (click)="savePoints()">
           Sačuvaj
         </button>
