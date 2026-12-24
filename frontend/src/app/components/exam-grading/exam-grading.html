@@ -23,15 +23,27 @@
 
   @if (assessments().length === 0) {
     <form (ngSubmit)="createAssessment()">
-      <label for="exam-min">Minimum za prolaz na ispitu</label>
-      <input id="exam-min" name="minPoints" type="number" min="0" step="1"
-             required [(ngModel)]="minPoints">
-
-      <label for="exam-max">Maksimalan broj poena</label>
-      <input id="exam-max" name="maxPoints" type="number" min="1" step="1"
-             required [(ngModel)]="maxPoints">
-
-      <button type="submit" [disabled]="saving()">Sačuvaj ispitnu obavezu</button>
+      <table role="presentation">
+        <tbody>
+        <tr>
+          <td><label for="exam-min">Minimum za prolaz na ispitu</label></td>
+          <td>
+            <input id="exam-min" name="minPoints" type="number" min="0" step="1"
+                   required [(ngModel)]="minPoints">
+          </td>
+          <td rowspan="2">
+            <button type="submit" [disabled]="saving()">Sačuvaj</button>
+          </td>
+        </tr>
+        <tr>
+          <td><label for="exam-max">Maksimalan broj poena</label></td>
+          <td>
+            <input id="exam-max" name="maxPoints" type="number" min="1" step="1"
+                   required [(ngModel)]="maxPoints">
+          </td>
+        </tr>
+        </tbody>
+      </table>
     </form>
   } @else {
     <p>

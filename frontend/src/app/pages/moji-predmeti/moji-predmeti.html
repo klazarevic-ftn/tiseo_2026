@@ -121,10 +121,12 @@
             </p-tabs>
 
             @if (courseworkAssessments().length > 0) {
-              <button type="button" [disabled]="pointsSaving() || drafts().length === 0"
-                      (click)="saveCoursework()">
-                Sačuvaj
-              </button>
+              <div style="display: flex; justify-content: flex-end;">
+                <button type="button" [disabled]="pointsSaving() || drafts().length === 0"
+                        (click)="saveCoursework()">
+                  Sačuvaj
+                </button>
+              </div>
             }
 
             @if (pointsSaveError(); as message) {
