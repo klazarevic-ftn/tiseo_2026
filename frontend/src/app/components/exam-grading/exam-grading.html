@@ -1,0 +1,99 @@
+@if (loading()) {
+  <p>Učitavanje ispita…</p>
+} @else if (loadError()) {
+  <p role="alert">{{ loadError() }}</p>
+} @else if (sittings().length === 0) {
+  <p>Nema zakazanih ispita za ovaj predmet.</p>
+} @else {
+  <p>
+    <label for="exam-sitting">Termin ispita</label>
+    <select
+      id="exam-sitting"
+      #sittingSelect
+      [disabled]="loadingRoster() || saving()"
+      (change)="loadRoster(+sittingSelect.value)"
+    >
+      @for (exam of sittings(); track exam.id) {
+        <option [value]="exam.id" [selected]="sittingId() === exam.id">
+          {{ exam.startTime | date: 'dd.MM.yyyy. HH:mm' }}
+        </option>
+      }
+    </select>
+  </p>
+
+  @if (assessments().length === 0) {
+    <form (ngSubmit)="createAssessment()">
+      <label for="exam-min">Minimum za prolaz na ispitu</label>
+      <input id="exam-min" name="minPoints" type="number" min="0" step="1"
+             required [(ngModel)]="minPoints">
+
+      <label for="exam-max">Maksimalan broj poena</label>
+      <input id="exam-max" name="maxPoints" type="number" min="1" step="1"
+             required [(ngModel)]="maxPoints">
+
+      <button type="submit" [disabled]="saving()">Sačuvaj ispitnu obavezu</button>
+    </form>
+  } @else {
+    <p>
+      <label for="exam-assessment">Ispitna obaveza</label>
+      <select id="exam-assessment" #assessmentSelect [disabled]="saving()"
+              (change)="assessmentId.set(+assessmentSelect.value)">
+        @for (assessment of assessments(); track assessment.id) {
+          <option [value]="assessment.id" [selected]="assessmentId() === assessment.id">
+            {{ $index + 1 }}. Ispit (minimum {{ assessment.minPoints }}, maksimum {{ assessment.maxPoints }})
+          </option>
+        }
+      </select>
+    </p>
+  }
+
+  @if (saveError()) {
+    <p role="alert">{{ saveError() }}</p>
+  }
+
+  @if (loadingRoster()) {
+    <p>Učitavanje prijavljenih studenata…</p>
+  } @else if (rosterError()) {
+    <p role="alert">{{ rosterError() }}</p>
+  } @else {
+    <p-table [value]="rows()" [showGridlines]="true">
+      <ng-template #header>
+        <tr>
+          <th scope="col">Indeks</th>
+          <th scope="col">Prezime i ime</th>
+          <th scope="col">Poeni</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-row>
+        @let student = studentsById().get(row.studentId);
+        @let assessment = assessmentFor(row);
+
+        <tr>
+          <td>{{ student?.index ?? '—' }}</td>
+          <td>{{ student ? student.lastName + ' ' + student.firstName : 'Student #' + row.studentId }}</td>
+          <td>
+            <input
+              #pointsInput
+              type="number"
+              min="0"
+              step="1"
+              [max]="assessment?.maxPoints ?? null"
+              [value]="row.points ?? ''"
+              [disabled]="saving() || !assessment"
+              [attr.aria-label]="'Poeni za studenta ' + (student?.index ?? row.studentId)"
+            >
+            <button type="button" [disabled]="saving() || !assessment"
+                    (click)="savePoints(row, pointsInput.value)">
+              Sačuvaj
+            </button>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr><td colspan="3">Nema prijavljenih studenata za ovaj termin.</td></tr>
+      </ng-template>
+    </p-table>
+  }
+}

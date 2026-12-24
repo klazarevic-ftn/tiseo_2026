@@ -41,6 +41,14 @@ export interface ExamRegistration {
   teachingStaffId: number;
 }
 
+export interface ExamAttemptRow {
+  registrationId: number;
+  studentId: number;
+  attemptId: number | null;
+  assessmentId: number | null;
+  points: number | null;
+}
+
 @Service()
 export class Scheduling {
   private http = inject(HttpClient);
@@ -91,6 +99,12 @@ export class Scheduling {
 
   getMine() {
     return this.http.get<Lecture[]>('/api/lectures/me');
+  }
+
+  getAssignedExams(subjectId: number) {
+    return this.http.get<Pick<Exam, 'id' | 'startTime'>[]>('/api/exams/assigned', {
+      params: { subjectId },
+    });
   }
 
   getByRoom(roomId: number, semester: Semester) {

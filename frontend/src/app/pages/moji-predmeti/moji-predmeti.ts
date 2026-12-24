@@ -1,6 +1,8 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TabsModule } from 'primeng/tabs';
 import { forkJoin, type Subscription } from 'rxjs';
+import { ExamGrading } from '../../components/exam-grading/exam-grading';
 import { Modal } from '../../components/modal/modal';
 import { keycloak } from '../../keycloak';
 import {
@@ -16,9 +18,15 @@ import {
   type StudentAssessment,
 } from '../../services/grading';
 
+interface ScoreDraft {
+  studentId: number;
+  assessmentId: number;
+  value: string;
+}
+
 @Component({
   selector: 'app-moji-predmeti',
-  imports: [Modal, FormsModule],
+  imports: [Modal, FormsModule, TabsModule, ExamGrading],
   templateUrl: './moji-predmeti.html',
   styleUrl: './moji-predmeti.scss',
 })
@@ -39,9 +47,21 @@ export class MojiPredmeti implements OnInit {
   courseworkAssessments = signal<Assessment[]>([]);
   activeAssessment = signal<Assessment | null>(null);
   results = signal<StudentAssessment[] | null>(null);
+  drafts = signal<ScoreDraft[]>([]);
+
   pointsByStudent = computed(
     () => new Map((this.results() ?? []).map((result) => [result.studentId, result.points])),
   );
+
+  draftByStudent = computed(
+    () =>
+      new Map(
+        this.drafts()
+          .filter((draft) => draft.assessmentId === this.activeAssessment()?.id)
+          .map((draft) => [draft.studentId, draft.value]),
+      ),
+  );
+
   pointsError = signal(false);
   pointsSaving = signal(false);
   pointsSaveError = signal('');
@@ -82,6 +102,7 @@ export class MojiPredmeti implements OnInit {
     this.courseworkAssessments.set([]);
     this.activeAssessment.set(null);
     this.results.set(null);
+    this.drafts.set([]);
     this.pointsSaveError.set('');
 
     this.rosterRequest = forkJoin({
@@ -108,7 +129,7 @@ export class MojiPredmeti implements OnInit {
     this.selectedSubject.set(null);
   }
 
-  selectAssessment(id: number): void {
+  selectAssessment(id: string | number | undefined): void {
     const assessment = this.courseworkAssessments().find((item) => item.id === id);
     if (!assessment) {
       return;
@@ -118,59 +139,71 @@ export class MojiPredmeti implements OnInit {
     this.activeAssessment.set(assessment);
     this.results.set(null);
     this.pointsError.set(false);
-    this.pointsSaveError.set('');
 
-    this.pointsRequest = this.grading.getAssessmentResults(assessment.subjectId, id).subscribe({
-      next: (results) => this.results.set(results),
-      error: () => this.pointsError.set(true),
+    this.pointsRequest = this.grading
+      .getAssessmentResults(assessment.subjectId, assessment.id)
+      .subscribe({
+        next: (results) => this.results.set(results),
+        error: () => this.pointsError.set(true),
+      });
+  }
+
+  editPoints(studentId: number, assessmentId: number, value: string): void {
+    const saved = this.pointsByStudent().get(studentId);
+    const unchanged = value.trim() === '' ? saved === undefined : Number(value) === saved;
+
+    this.pointsSaveError.set('');
+    this.drafts.update((drafts) => {
+      const others = drafts.filter(
+        (draft) => draft.studentId !== studentId || draft.assessmentId !== assessmentId,
+      );
+      return unchanged ? others : [...others, { studentId, assessmentId, value }];
     });
   }
 
-  savePoints(studentId: number, input: string): void {
-    const assessment = this.activeAssessment();
-    if (!assessment || this.pointsSaving()) {
+  saveCoursework(): void {
+    const subject = this.selectedSubject();
+    const drafts = this.drafts();
+    if (!subject || this.pointsSaving() || drafts.length === 0) {
       return;
     }
 
-    const points = Number(input);
-    if (
-      input.trim() === '' ||
-      !Number.isInteger(points) ||
-      points < 0 ||
-      points > assessment.maxPoints
-    ) {
-      this.pointsSaveError.set(`Unesite ceo broj poena od 0 do ${assessment.maxPoints}.`);
-      return;
+    const changes = [];
+    for (const draft of drafts) {
+      const assessment = this.courseworkAssessments().find(
+        (item) => item.id === draft.assessmentId,
+      );
+      const points = Number(draft.value);
+      if (
+        !assessment ||
+        draft.value.trim() === '' ||
+        !Number.isInteger(points) ||
+        points < 0 ||
+        points > assessment.maxPoints
+      ) {
+        this.pointsSaveError.set('Proverite unete poene u karticama obaveza.');
+        return;
+      }
+      changes.push({ studentId: draft.studentId, assessmentId: draft.assessmentId, points });
     }
 
     this.pointsSaveError.set('');
     this.pointsSaving.set(true);
-
-    this.grading
-      .saveCourseworkPoints(studentId, assessment.subjectId, assessment.id, points)
-      .subscribe({
-        next: (saved) => {
-          this.pointsSaving.set(false);
-          if (
-            this.selectedSubject()?.id === assessment.subjectId &&
-            this.activeAssessment()?.id === assessment.id
-          ) {
-            this.results.update((results) => [
-              ...(results ?? []).filter((result) => result.studentId !== studentId),
-              saved,
-            ]);
-          }
-        },
-        error: () => {
-          this.pointsSaving.set(false);
-          if (
-            this.selectedSubject()?.id === assessment.subjectId &&
-            this.activeAssessment()?.id === assessment.id
-          ) {
-            this.pointsSaveError.set('Čuvanje poena nije uspelo.');
-          }
-        },
-      });
+    this.grading.saveCourseworkBulk(subject.id, changes).subscribe({
+      next: () => {
+        this.pointsSaving.set(false);
+        if (this.selectedSubject() === subject) {
+          this.drafts.set([]);
+          this.selectAssessment(this.activeAssessment()?.id);
+        }
+      },
+      error: () => {
+        this.pointsSaving.set(false);
+        if (this.selectedSubject() === subject) {
+          this.pointsSaveError.set('Čuvanje poena nije uspelo.');
+        }
+      },
+    });
   }
 
   openCourseworkForm(): void {
@@ -193,11 +226,10 @@ export class MojiPredmeti implements OnInit {
 
     this.courseworkFormError.set('');
     this.courseworkSaving.set(true);
-
     this.grading.createCourseworkAssessment(subject.id, type, maxPoints).subscribe({
       next: (assessment) => {
         this.courseworkSaving.set(false);
-        if (this.selectedSubject()?.id === subject.id) {
+        if (this.selectedSubject() === subject) {
           this.courseworkAssessments.update((items) => [...items, assessment]);
           this.courseworkFormVisible.set(false);
           this.selectAssessment(assessment.id);

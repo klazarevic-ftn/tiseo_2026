@@ -40,90 +40,106 @@
   [visible]="selectedSubject() !== null"
   (visibleChange)="!$event && closeDetails()"
 >
-  @if (rosterError()) {
-    <p role="alert">Učitavanje podataka za predmet nije uspelo.</p>
-  } @else if (students(); as roster) {
-    <p>
-      <label for="subject-assessment">Obaveza</label>
-      <select
-        id="subject-assessment"
-        #assessmentSelect
-        [disabled]="pointsSaving() || courseworkAssessments().length === 0"
-        (change)="selectAssessment(+assessmentSelect.value)"
-      >
-        @for (assessment of courseworkAssessments(); track assessment.id) {
-          <option [value]="assessment.id" [selected]="activeAssessment()?.id === assessment.id">
-            {{ $index + 1 }}. {{ assessmentLabels[assessment.type] }}
-          </option>
-        }
-      </select>
+  @if (selectedSubject(); as subject) {
+    <p-tabs value="coursework" [lazy]="true">
+      <p-tablist>
+        <p-tab value="coursework">Po obavezi</p-tab>
+        <p-tab value="exams">Ispiti</p-tab>
+      </p-tablist>
 
-      <button
-        type="button"
-        aria-label="Dodaj obavezu"
-        [disabled]="pointsSaving()"
-        (click)="openCourseworkForm()"
-      >
-        +
-      </button>
-    </p>
+      <p-tabpanels>
+        <p-tabpanel value="coursework">
+          @if (rosterError()) {
+            <p role="alert">Učitavanje podataka za predmet nije uspelo.</p>
+          } @else if (students(); as roster) {
+            <p-tabs
+              [value]="activeAssessment()?.id"
+              (valueChange)="selectAssessment($event)"
+            >
+              <p-tablist>
+                @for (assessment of courseworkAssessments(); track assessment.id) {
+                  <p-tab [value]="assessment.id">
+                    {{ $index + 1 }}. {{ assessmentLabels[assessment.type] }}
+                  </p-tab>
+                }
+                <button type="button" aria-label="Dodaj obavezu"
+                        [disabled]="pointsSaving()" (click)="openCourseworkForm()">
+                  +
+                </button>
+              </p-tablist>
 
-    @if (activeAssessment(); as assessment) {
-      <p>Maksimalan broj poena: {{ assessment.maxPoints }}</p>
+              <p-tabpanels>
+                @for (assessment of courseworkAssessments(); track assessment.id) {
+                  <p-tabpanel [value]="assessment.id">
+                    @if (activeAssessment()?.id === assessment.id) {
+                      <p>Maksimalan broj poena: {{ assessment.maxPoints }}</p>
 
-      @if (pointsSaveError(); as message) {
-        <p role="alert">{{ message }}</p>
-      }
+                      @if (pointsError()) {
+                        <p role="alert">Učitavanje poena nije uspelo.</p>
+                      } @else if (results() === null) {
+                        <p>Učitavanje poena…</p>
+                      } @else {
+                        <table class="subjects-table">
+                          <thead>
+                          <tr>
+                            <th scope="col">Indeks</th>
+                            <th scope="col">Prezime i ime</th>
+                            <th scope="col">Poeni</th>
+                          </tr>
+                          </thead>
+                          <tbody>
+                            @for (student of roster; track student.id) {
+                              <tr>
+                                <td>{{ student.index }}</td>
+                                <td>{{ student.lastName }} {{ student.firstName }}</td>
+                                <td>
+                                  <input
+                                    #pointsInput
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    [max]="assessment.maxPoints"
+                                    [value]="draftByStudent().get(student.id) ?? pointsByStudent().get(student.id) ?? ''"
+                                    [disabled]="pointsSaving()"
+                                    [attr.aria-label]="'Poeni za ' + student.index"
+                                    (input)="editPoints(student.id, assessment.id, pointsInput.value)"
+                                  >
+                                </td>
+                              </tr>
+                            } @empty {
+                              <tr><td colspan="3">Nema upisanih studenata.</td></tr>
+                            }
+                          </tbody>
+                        </table>
+                      }
+                    }
+                  </p-tabpanel>
+                } @empty {
+                  <p>Nema definisanih obaveza.</p>
+                }
+              </p-tabpanels>
+            </p-tabs>
 
-      @if (pointsError()) {
-        <p role="alert">Učitavanje poena nije uspelo.</p>
-      } @else if (results() === null) {
-        <p>Učitavanje poena…</p>
-      } @else {
-        <table class="subjects-table">
-          <thead>
-          <tr>
-            <th scope="col">Indeks</th>
-            <th scope="col">Prezime i ime</th>
-            <th scope="col">Poeni</th>
-          </tr>
-          </thead>
-          <tbody>
-            @for (student of roster; track student.id) {
-              <tr>
-                <td>{{ student.index }}</td>
-                <td>{{ student.lastName }} {{ student.firstName }}</td>
-                <td>
-                  <input
-                    #pointsInput
-                    type="number"
-                    min="0"
-                    step="1"
-                    [max]="assessment.maxPoints"
-                    [value]="pointsByStudent().get(student.id) ?? ''"
-                    [disabled]="pointsSaving()"
-                    [attr.aria-label]="'Poeni za ' + student.lastName + ' ' + student.firstName"
-                  >
-                  <button
-                    type="button"
-                    [disabled]="pointsSaving()"
-                    (click)="savePoints(student.id, pointsInput.value)"
-                  >
-                    Sačuvaj
-                  </button>
-                </td>
-              </tr>
-            } @empty {
-              <tr><td colspan="3">Nema upisanih studenata.</td></tr>
+            @if (courseworkAssessments().length > 0) {
+              <button type="button" [disabled]="pointsSaving() || drafts().length === 0"
+                      (click)="saveCoursework()">
+                Sačuvaj
+              </button>
             }
-          </tbody>
-        </table>
-      }
-    } @else {
-      <p>Nema definisanih obaveza.</p>
-    }
-  } @else {
-    <p>Učitavanje…</p>
+
+            @if (pointsSaveError(); as message) {
+              <p role="alert">{{ message }}</p>
+            }
+          } @else {
+            <p>Učitavanje…</p>
+          }
+        </p-tabpanel>
+
+        <p-tabpanel value="exams">
+          <app-exam-grading [subjectId]="subject.id" [students]="students() ?? []" />
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
   }
 </app-modal>
 
@@ -141,6 +157,7 @@
         }
       </select>
     </p>
+
     <p>
       <label for="coursework-max">Maksimalan broj poena</label>
       <input

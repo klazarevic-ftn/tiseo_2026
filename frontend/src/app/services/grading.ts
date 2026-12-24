@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
+import { ExamAttemptRow } from './scheduling';
 
 export interface Assessment {
   id: number;
@@ -84,5 +85,38 @@ export class Grading {
       subjectId,
       subjectName,
     });
+  }
+
+  getExamRoster(examId: number) {
+    return this.http.get<ExamAttemptRow[]>(`/api/exam-attempts/exam/${examId}`);
+  }
+
+  createExamAssessment(subjectId: number, minPoints: number, maxPoints: number) {
+    return this.http.post<Assessment>('/api/assessments', {
+      subjectId,
+      type: 'EXAM',
+      minPoints,
+      maxPoints,
+    });
+  }
+
+  saveRegisteredExamPoints(
+    examId: number,
+    registrationId: number,
+    assessmentId: number,
+    points: number,
+  ) {
+    return this.http.put<ExamAttemptRow>(`/api/exam-attempts/exam/${examId}/points`, {
+      registrationId,
+      assessmentId,
+      points,
+    });
+  }
+
+  saveCourseworkBulk(
+    subjectId: number,
+    changes: { studentId: number; assessmentId: number; points: number }[],
+  ) {
+    return this.http.post<void>('/api/student-assessments/bulk', { subjectId, changes });
   }
 }
