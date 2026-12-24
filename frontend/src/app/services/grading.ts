@@ -1,6 +1,5 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { ExamAttemptRow } from './scheduling';
 
 export interface Assessment {
   id: number;
@@ -28,6 +27,14 @@ export interface PublishedGrade {
   value: number;
   passedOn: string | null;
   professorName: string | null;
+}
+
+export interface ExamAttemptRow {
+  registrationId: number;
+  studentId: number;
+  attemptId: number | null;
+  assessmentId: number | null;
+  points: number | null;
 }
 
 @Service()

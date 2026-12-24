@@ -41,14 +41,6 @@ export interface ExamRegistration {
   teachingStaffId: number;
 }
 
-export interface ExamAttemptRow {
-  registrationId: number;
-  studentId: number;
-  attemptId: number | null;
-  assessmentId: number | null;
-  points: number | null;
-}
-
 @Service()
 export class Scheduling {
   private http = inject(HttpClient);
