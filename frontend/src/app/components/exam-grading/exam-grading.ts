@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TableModule } from 'primeng/table';
-import { forkJoin } from 'rxjs';
+import { concatMap, forkJoin, from } from 'rxjs';
 import { type StudentSummary } from '../../services/curriculum';
 import { Grading, type Assessment, type ExamAttemptRow } from '../../services/grading';
 import { Scheduling, type Exam } from '../../services/scheduling';
@@ -27,6 +27,8 @@ export class ExamGrading implements OnInit {
   assessments = signal<Assessment[]>([]);
   assessmentId = signal<number | null>(null);
   rows = signal<ExamAttemptRow[]>([]);
+  drafts = signal<Record<number, string>>({});
+  hasChanges = computed(() => Object.keys(this.drafts()).length > 0);
 
   loading = signal(true);
   loadingRoster = signal(false);
@@ -34,6 +36,18 @@ export class ExamGrading implements OnInit {
   loadError = signal('');
   rosterError = signal('');
   saveError = signal('');
+
+  publishedMessage = signal('');
+
+  canPublish = computed(
+    () =>
+      this.sittingId() !== null &&
+      !this.loadingRoster() &&
+      !this.saving() &&
+      !this.hasChanges() &&
+      this.rows().length > 0 &&
+      this.rows().every((row) => row.attemptId !== null && row.points !== null),
+  );
 
   minPoints: number | null = null;
   maxPoints: number | null = null;
@@ -61,9 +75,36 @@ export class ExamGrading implements OnInit {
     });
   }
 
+  publish(subjectName: string): void {
+    const examId = this.sittingId();
+    if (examId === null || !this.canPublish()) {
+      return;
+    }
+
+    if (!window.confirm('Objaviti ocene za ovaj termin?')) {
+      return;
+    }
+
+    this.saveError.set('');
+    this.publishedMessage.set('');
+    this.saving.set(true);
+
+    this.grading.publishSitting(examId, subjectName).subscribe({
+      next: () => {
+        this.publishedMessage.set('Ocene su objavljene.');
+        this.saving.set(false);
+      },
+      error: () => {
+        this.saveError.set('Objavljivanje ocena nije uspelo.');
+        this.saving.set(false);
+      },
+    });
+  }
+
   loadRoster(examId: number): void {
     this.sittingId.set(examId);
     this.rows.set([]);
+    this.drafts.set({});
     this.rosterError.set('');
     this.saveError.set('');
     this.loadingRoster.set(true);
@@ -120,39 +161,85 @@ export class ExamGrading implements OnInit {
     return this.assessments().find((assessment) => assessment.id === id);
   }
 
-  savePoints(row: ExamAttemptRow, value: string): void {
+  editPoints(row: ExamAttemptRow, value: string): void {
+    const unchanged = value.trim() === '' ? row.points === null : Number(value) === row.points;
+
+    this.saveError.set('');
+    this.drafts.update((drafts) => {
+      const updated = { ...drafts };
+      if (unchanged) {
+        delete updated[row.registrationId];
+      } else {
+        updated[row.registrationId] = value;
+      }
+      return updated;
+    });
+  }
+
+  savePoints(): void {
     const examId = this.sittingId();
-    const assessment = this.assessmentFor(row);
-    if (examId === null || !assessment || this.saving()) {
+    if (examId === null || this.saving() || !this.hasChanges()) {
       return;
     }
 
-    const points = Number(value);
-    if (
-      value.trim() === '' ||
-      !Number.isInteger(points) ||
-      points < 0 ||
-      points > assessment.maxPoints
-    ) {
-      this.saveError.set(`Unesite ceo broj poena od 0 do ${assessment.maxPoints}.`);
-      return;
+    const drafts = this.drafts();
+    const changes: { registrationId: number; assessmentId: number; points: number }[] = [];
+
+    for (const row of this.rows()) {
+      const value = drafts[row.registrationId];
+      if (value === undefined) {
+        continue;
+      }
+
+      const assessment = this.assessmentFor(row);
+      const points = Number(value);
+      if (
+        !assessment ||
+        value.trim() === '' ||
+        !Number.isInteger(points) ||
+        points < 0 ||
+        points > assessment.maxPoints
+      ) {
+        const student = this.studentsById().get(row.studentId);
+        this.saveError.set(
+          `Proverite unete poene za ${student?.index ?? 'studenta #' + row.studentId}.`,
+        );
+        return;
+      }
+
+      changes.push({ registrationId: row.registrationId, assessmentId: assessment.id, points });
     }
 
     this.saveError.set('');
     this.saving.set(true);
-    this.grading
-      .saveRegisteredExamPoints(examId, row.registrationId, assessment.id, points)
+
+    from(changes)
+      .pipe(
+        concatMap((change) =>
+          this.grading.saveRegisteredExamPoints(
+            examId,
+            change.registrationId,
+            change.assessmentId,
+            change.points,
+          ),
+        ),
+      )
       .subscribe({
         next: (saved) => {
           this.rows.update((rows) =>
-            rows.map((item) => (item.registrationId === saved.registrationId ? saved : item)),
+            rows.map((row) => (row.registrationId === saved.registrationId ? saved : row)),
           );
-          this.saving.set(false);
+          this.drafts.update((drafts) => {
+            const updated = { ...drafts };
+            delete updated[saved.registrationId];
+            return updated;
+          });
         },
         error: () => {
-          this.saveError.set('Čuvanje poena nije uspelo.');
+          this.saveError.set('Čuvanje je prekinuto. Neuspešno sačuvane izmene ostale su u tabeli.');
           this.saving.set(false);
         },
+        complete: () => this.saving.set(false),
       });
   }
 }

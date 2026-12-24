@@ -126,4 +126,8 @@ export class Grading {
   ) {
     return this.http.post<void>('/api/student-assessments/bulk', { subjectId, changes });
   }
+
+  publishSitting(examId: number, subjectName: string) {
+    return this.http.put<void>(`/api/grades/exam/${examId}/publish`, { subjectName });
+  }
 }

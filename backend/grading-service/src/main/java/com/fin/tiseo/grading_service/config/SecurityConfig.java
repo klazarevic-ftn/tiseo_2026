@@ -6,13 +6,13 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.http.HttpMethod;
 
 @Configuration
 public class SecurityConfig {
@@ -35,7 +35,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT,
                                 "/api/exam-attempts/*/points", "/api/exam-attempts/exam/*/points")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
-                        .requestMatchers("/api/grades/attempts/*/publish")
+                        .requestMatchers("/api/grades/attempts/*/publish", "/api/grades/exam/*/publish")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
                         .requestMatchers(HttpMethod.GET, "/api/grades/me/passed")
                         .hasRole("STUDENT")

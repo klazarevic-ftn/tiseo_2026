@@ -23,7 +23,10 @@
           <td>{{ assignment.subject.semester === 'WINTER' ? 'Zimski' : 'Letnji' }}</td>
           <td>{{ roleLabels[assignment.role] }}</td>
           <td>
-            <button type="button" (click)="openDetails(assignment.subject)">Detalji</button>
+            <button type="button"
+                    (click)="detailsTab.set('coursework'); openDetails(assignment.subject)">
+              Detalji
+            </button>
           </td>
         </tr>
       } @empty {
@@ -41,7 +44,7 @@
   (visibleChange)="!$event && closeDetails()"
 >
   @if (selectedSubject(); as subject) {
-    <p-tabs value="coursework" [lazy]="true">
+    <p-tabs [value]="detailsTab()" [lazy]="true" (valueChange)="detailsTab.set($event)">
       <p-tablist>
         <p-tab value="coursework">Po obavezi</p-tab>
         <p-tab value="exams">Ispiti</p-tab>
@@ -139,10 +142,24 @@
 
         <p-tabpanel value="exams">
           <app-exam-grading [subjectId]="subject.id" [students]="students() ?? []" />
+
+          @if (examGrading()?.publishedMessage(); as message) {
+            <p role="status">{{ message }}</p>
+          }
         </p-tabpanel>
       </p-tabpanels>
     </p-tabs>
   }
+
+  <button
+    modalFooter
+    type="button"
+    [hidden]="detailsTab() !== 'exams'"
+    [disabled]="!examGrading()?.canPublish()"
+    (click)="examGrading()?.publish(selectedSubject()?.name ?? '')"
+  >
+    Objavi
+  </button>
 </app-modal>
 
 <app-modal

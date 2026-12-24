@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TabsModule } from 'primeng/tabs';
 import { forkJoin, type Subscription } from 'rxjs';
@@ -48,6 +48,9 @@ export class MojiPredmeti implements OnInit {
   activeAssessment = signal<Assessment | null>(null);
   results = signal<StudentAssessment[] | null>(null);
   drafts = signal<ScoreDraft[]>([]);
+
+  detailsTab = signal<string | number | undefined>('coursework');
+  examGrading = viewChild(ExamGrading);
 
   pointsByStudent = computed(
     () => new Map((this.results() ?? []).map((result) => [result.studentId, result.points])),
