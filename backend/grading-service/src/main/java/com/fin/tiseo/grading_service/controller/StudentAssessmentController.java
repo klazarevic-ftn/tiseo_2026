@@ -13,6 +13,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import com.fin.tiseo.grading_service.service.StudentAssessmentService.ScoreUpdate;
+import jakarta.validation.constraints.NotEmpty;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/student-assessments")
@@ -54,6 +57,25 @@ public class StudentAssessmentController {
                 request.assessmentId(), request.points());
     }
 
+    @PostMapping("/bulk")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void saveBulk(
+            @Valid @RequestBody BulkPointsRequest request,
+            JwtAuthenticationToken authentication
+    ) {
+        checkAccess(request.subjectId(), authentication);
+
+        Set<Long> studentIds = curriculum.findStudentIdsForSubject(
+                request.subjectId(), authentication.getToken());
+
+        if (request.changes().stream().anyMatch(change -> !studentIds.contains(change.studentId()))) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Neki od izabranih studenata nisu upisani na predmet.");
+        }
+
+        service.saveBulk(request.subjectId(), request.changes());
+    }
+
     private void checkAccess(Long subjectId, JwtAuthenticationToken authentication) {
         boolean administrator = authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMINISTRATOR"));
@@ -62,6 +84,11 @@ public class StudentAssessmentController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
     }
+
+    public record BulkPointsRequest(
+            @NotNull @Positive Long subjectId,
+            @NotEmpty List<@NotNull @Valid ScoreUpdate> changes
+    ) {}
 
     public record PointsRequest(
             @NotNull @Positive Long studentId,

@@ -28,6 +28,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/api/assessments", "/api/student-assessments")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
+                        .requestMatchers(HttpMethod.POST, "/api/student-assessments/bulk")
+                        .hasAnyRole("ADMINISTRATOR", "STAFF")
                         .requestMatchers("/api/exam-attempts/*/points")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
                         .requestMatchers("/api/grades/attempts/*/publish")

@@ -10,6 +10,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import com.fin.tiseo.grading_service.entity.AssessmentType;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -53,4 +57,17 @@ public class StudentAssessmentService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Obaveza nije pronađena za ovaj predmet."));
     }
+
+    @Transactional
+    public void saveBulk(Long subjectId, List<ScoreUpdate> changes) {
+        for (ScoreUpdate change : changes) {
+            create(change.studentId(), subjectId, change.assessmentId(), change.points());
+        }
+    }
+
+    public record ScoreUpdate(
+            @NotNull @Positive Long studentId,
+            @NotNull @Positive Long assessmentId,
+            @NotNull @PositiveOrZero Integer points
+    ) {}
 }

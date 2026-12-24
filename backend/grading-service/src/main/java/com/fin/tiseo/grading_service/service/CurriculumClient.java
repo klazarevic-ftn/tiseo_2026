@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 public class CurriculumClient {
@@ -28,6 +30,21 @@ public class CurriculumClient {
         return assignments != null && Arrays.stream(assignments)
                 .anyMatch(assignment -> subjectId.equals(assignment.subject().id()));
     }
+
+    public Set<Long> findStudentIdsForSubject(Long subjectId, Jwt jwt) {
+        RestClient.RequestHeadersSpec<?> request =
+                client.get().uri("/api/enrollments/subject/{subjectId}/students", subjectId);
+        request.headers(headers -> headers.setBearerAuth(jwt.getTokenValue()));
+
+        RosterStudent[] students = request.retrieve().body(RosterStudent[].class);
+
+        return students == null ? Set.of() : Arrays.stream(students)
+                .map(RosterStudent::id)
+                .collect(Collectors.toSet());
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record RosterStudent(Long id) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record TeachingAssignment(Subject subject) {}
