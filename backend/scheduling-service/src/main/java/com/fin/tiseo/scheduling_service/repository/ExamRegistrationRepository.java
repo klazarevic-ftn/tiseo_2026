@@ -16,4 +16,6 @@ public interface ExamRegistrationRepository
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<ExamRegistration> findByIdInOrderByIdAsc(List<Long> registrationIds);
+
+    List<ExamRegistration> findByExam_IdAndRefundTransactionIdIsNull(Long examId);
 }

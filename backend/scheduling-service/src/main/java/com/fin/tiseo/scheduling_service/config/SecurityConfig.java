@@ -33,7 +33,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/exam-registrations/me",
                                 "/api/exam-registrations/me/withdraw").hasRole("STUDENT")
-                        .requestMatchers(HttpMethod.GET, "/api/exams/*")
+                        .requestMatchers(HttpMethod.GET, "/api/exams/*", "/api/exams/*/registrations")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
                         .requestMatchers("/api/**").hasRole("ADMINISTRATOR")
                         .anyRequest().denyAll())

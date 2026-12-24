@@ -24,4 +24,6 @@ public interface ExamRepository extends JpaRepository<Exam, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<Exam> findByIdInOrderByIdAsc(List<Long> examIds);
+
+    List<Exam> findBySubjectIdOrderByStartTimeDesc(Long subjectId);
 }

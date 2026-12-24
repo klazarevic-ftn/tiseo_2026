@@ -22,6 +22,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.server.ResponseStatusException;
+import com.fin.tiseo.scheduling_service.service.ExamService.RegisteredStudent;
 
 @RestController
 @RequestMapping("/api/exams")
@@ -79,6 +80,29 @@ public class ExamController {
 
         return scheduler.generate(
                 request.from(), request.to(), request.semester(), authentication.getToken());
+    }
+
+    @GetMapping("/assigned")
+    public List<ExamDetails> findForGrading(
+            @RequestParam("subjectId") Long subjectId,
+            JwtAuthenticationToken authentication
+    ) {
+        return service.findForGrading(
+                subjectId, authentication.getToken(), isAdministrator(authentication));
+    }
+
+    @GetMapping("/{examId}/registrations")
+    public List<RegisteredStudent> findRegisteredStudents(
+            @PathVariable("examId") Long examId,
+            JwtAuthenticationToken authentication
+    ) {
+        return service.findRegisteredStudents(
+                examId, authentication.getToken(), isAdministrator(authentication));
+    }
+
+    private boolean isAdministrator(JwtAuthenticationToken authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMINISTRATOR"));
     }
 
     public record GenerateRequest(

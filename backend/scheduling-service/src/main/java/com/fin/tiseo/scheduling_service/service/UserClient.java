@@ -18,11 +18,7 @@ public class UserClient {
     }
 
     public List<Long> currentStudentIds(Jwt jwt) {
-        RestClient.RequestHeadersSpec<?> request =
-                client.get().uri("/api/users/me");
-        request.headers(headers -> headers.setBearerAuth(jwt.getTokenValue()));
-
-        Profile profile = request.retrieve().body(Profile.class);
+        Profile profile = currentProfile(jwt);
         if (profile == null || profile.students() == null) {
             return List.of();
         }
@@ -30,9 +26,23 @@ public class UserClient {
         return profile.students().stream().map(Student::id).toList();
     }
 
+    public Long currentStaffId(Jwt jwt) {
+        Profile profile = currentProfile(jwt);
+        return profile == null || profile.staff() == null ? null : profile.staff().id();
+    }
+
+    private Profile currentProfile(Jwt jwt) {
+        RestClient.RequestHeadersSpec<?> request = client.get().uri("/api/users/me");
+        request.headers(headers -> headers.setBearerAuth(jwt.getTokenValue()));
+        return request.retrieve().body(Profile.class);
+    }
+
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Profile(List<Student> students) {}
+    public record Profile(List<Student> students, Staff staff) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Student(Long id) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Staff(Long id) {}
 }

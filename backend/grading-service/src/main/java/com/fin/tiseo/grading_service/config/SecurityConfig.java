@@ -30,7 +30,10 @@ public class SecurityConfig {
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
                         .requestMatchers(HttpMethod.POST, "/api/student-assessments/bulk")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
-                        .requestMatchers("/api/exam-attempts/*/points")
+                        .requestMatchers(HttpMethod.GET, "/api/exam-attempts/exam/*")
+                        .hasAnyRole("ADMINISTRATOR", "STAFF")
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/exam-attempts/*/points", "/api/exam-attempts/exam/*/points")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
                         .requestMatchers("/api/grades/attempts/*/publish")
                         .hasAnyRole("ADMINISTRATOR", "STAFF")

@@ -1,6 +1,7 @@
 package com.fin.tiseo.grading_service.service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -19,13 +20,22 @@ public class SchedulingClient {
     }
 
     public ExamDetails findExam(Long examId, Jwt jwt) {
-        RestClient.RequestHeadersSpec<?> request =
-                client.get().uri("/api/exams/{id}", examId);
+        return get("/api/exams/{id}", examId, jwt, ExamDetails.class);
+    }
 
+    public List<RegisteredStudent> findRegistrations(Long examId, Jwt jwt) {
+        RegisteredStudent[] registrations = get(
+                "/api/exams/{id}/registrations", examId, jwt, RegisteredStudent[].class);
+
+        return registrations == null ? List.of() : List.of(registrations);
+    }
+
+    private <T> T get(String path, Long examId, Jwt jwt, Class<T> type) {
+        RestClient.RequestHeadersSpec<?> request = client.get().uri(path, examId);
         request.headers(headers -> headers.setBearerAuth(jwt.getTokenValue()));
 
         try {
-            return request.retrieve().body(ExamDetails.class);
+            return request.retrieve().body(type);
         } catch (ResourceAccessException exception) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
@@ -40,4 +50,6 @@ public class SchedulingClient {
             LocalDateTime startTime,
             Long teachingStaffId
     ) {}
+
+    public record RegisteredStudent(Long registrationId, Long studentId, Long chargeTransactionId) {}
 }
