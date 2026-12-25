@@ -15,14 +15,13 @@
     </ng-template>
 
     <ng-template #body let-program>
-      <tr>
-        <td>
-          <button type="button"
-                  [attr.aria-pressed]="selectedProgram()?.id === program.id"
-                  (click)="selectProgram(program)">
-            {{ program.name }}
-          </button>
-        </td>
+      <tr
+        class="program-row"
+        tabindex="0"
+        (click)="selectProgram(program)"
+        (keydown.enter)="$event.target === $event.currentTarget && selectProgram(program)"
+      >
+        <td>{{ program.name }}</td>
         <td>
           @switch (program.type) {
             @case ('BACHELOR') { {{ programOptions.BACHELOR.label }} }
@@ -33,7 +32,9 @@
         <td>{{ program.noOfSemesters }}</td>
         <td>{{ program.totalECTS }}</td>
         <td>
-          <button type="button" (click)="openProgram(program)">Izmeni</button>
+          <button type="button" (click)="$event.stopPropagation(); openProgram(program)">
+            Izmeni
+          </button>
         </td>
       </tr>
     </ng-template>
@@ -48,31 +49,47 @@
 
     <button pButton type="button" (click)="openSubject()">Dodaj predmet</button>
 
-    @for (group of subjectsByYear(); track group.year) {
-      <h3>{{ group.year }}. godina studija</h3>
+    <p-tabs [(value)]="selectedYear">
+      <p-tablist>
+        @for (group of subjectsByYear(); track group.year) {
+          <p-tab [value]="group.year">{{ group.year }}. godina</p-tab>
+        }
+      </p-tablist>
 
-      <p-table [value]="group.subjects" [showGridlines]="true">
-        <ng-template #header>
-          <tr>
-            <th>Predmet</th>
-            <th>Semestar</th>
-            <th>ESPB</th>
-            <th></th>
-          </tr>
-        </ng-template>
+      <p-tabpanels>
+        @for (group of subjectsByYear(); track group.year) {
+          <p-tabpanel [value]="group.year">
+            @for (semester of group.semesters; track semester.label) {
+              <h3>{{ semester.label }}</h3>
 
-        <ng-template #body let-subject>
-          <tr>
-            <td>{{ subject.name }}</td>
-            <td>{{ subject.semester === 'WINTER' ? 'Zimski' : 'Letnji' }}</td>
-            <td>{{ subject.ects }}</td>
-            <td>
-              <button type="button" (click)="openSubject(subject)">Izmeni</button>
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    }
+              <p-table [value]="semester.subjects" [showGridlines]="true">
+                <ng-template #header>
+                  <tr>
+                    <th>Predmet</th>
+                    <th>ESPB</th>
+                    <th></th>
+                  </tr>
+                </ng-template>
+
+                <ng-template #body let-subject>
+                  <tr>
+                    <td>{{ subject.name }}</td>
+                    <td>{{ subject.ects }}</td>
+                    <td>
+                      <button type="button" (click)="openSubject(subject)">Izmeni</button>
+                    </td>
+                  </tr>
+                </ng-template>
+
+                <ng-template #emptymessage>
+                  <tr><td colspan="3">Nema predmeta za ovaj semestar.</td></tr>
+                </ng-template>
+              </p-table>
+            }
+          </p-tabpanel>
+        }
+      </p-tabpanels>
+    </p-tabs>
   }
 
   @if (pageError()) {

@@ -37,3 +37,12 @@
     gap: 0.25rem;
   }
 }
+
+.program-row {
+  cursor: pointer;
+
+  &:hover > td,
+  &:focus-visible > td {
+    background-color: rgb(128 128 128 / 15%);
+  }
+}

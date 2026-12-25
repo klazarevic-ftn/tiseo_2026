@@ -15,10 +15,11 @@ import {
 } from '../../services/curriculum';
 import { User, type TeachingStaff } from '../../services/user';
 import { TableModule } from 'primeng/table';
+import { TabsModule } from 'primeng/tabs';
 
 @Component({
   selector: 'app-studije',
-  imports: [FormsModule, ButtonModule, Modal, TableModule],
+  imports: [FormsModule, ButtonModule, Modal, TableModule, TabsModule],
   templateUrl: './studije.html',
   styleUrl: './studije.scss',
 })
@@ -43,24 +44,39 @@ export class Studije implements OnInit, OnDestroy {
   isAdmin = keycloak.hasRealmRole('ADMINISTRATOR');
   programs = signal<StudyProgram[]>([]);
   subjects = signal<Subject[]>([]);
-  subjectsByYear = computed(() => {
-    const years = new Map<number, Subject[]>();
+  selectedYear = signal<string | number | undefined>(1);
 
-    for (const subject of this.subjects()) {
-      const subjects = years.get(subject.studyYear) ?? [];
-      subjects.push(subject);
-      years.set(subject.studyYear, subjects);
+  subjectsByYear = computed(() => {
+    const program = this.selectedProgram();
+    const subjects = this.subjects();
+
+    if (!program) {
+      return [];
     }
 
-    return [...years.entries()]
-      .sort(([firstYear], [secondYear]) => firstYear - secondYear)
-      .map(([year, subjects]) => ({
+    const lastYear = Math.max(
+      Math.ceil(program.noOfSemesters / 2),
+      ...subjects.map(subject => subject.studyYear),
+    );
+
+    return Array.from({ length: lastYear }, (_, index) => {
+      const year = index + 1;
+      const yearSubjects = subjects.filter(subject => subject.studyYear === year);
+
+      return {
         year,
-        subjects: [
-          ...subjects.filter(subject => subject.semester === 'WINTER'),
-          ...subjects.filter(subject => subject.semester === 'SUMMER'),
+        semesters: [
+          {
+            label: 'Zimski semestar',
+            subjects: yearSubjects.filter(subject => subject.semester === 'WINTER'),
+          },
+          {
+            label: 'Letnji semestar',
+            subjects: yearSubjects.filter(subject => subject.semester === 'SUMMER'),
+          },
         ],
-      }));
+      };
+    });
   });
 
   selectedProgram = signal<StudyProgram | null>(null);
@@ -105,12 +121,17 @@ export class Studije implements OnInit, OnDestroy {
 
   selectProgram(program: StudyProgram): void {
     this.subjectRequest?.unsubscribe();
+
+    if (this.selectedProgram()?.id !== program.id) {
+      this.selectedYear.set(1);
+    }
+
     this.selectedProgram.set(program);
     this.subjects.set([]);
     this.pageError.set('');
 
     this.subjectRequest = this.curriculum.getSubjects(program.id).subscribe({
-      next: (subjects) => this.subjects.set(subjects),
+      next: subjects => this.subjects.set(subjects),
       error: () => this.pageError.set('Učitavanje predmeta nije uspelo.'),
     });
   }
