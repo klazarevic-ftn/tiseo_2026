@@ -87,7 +87,15 @@ public class ExamService {
     }
 
     public List<Exam> findMine(Jwt jwt) {
-        List<Long> subjectIds = curriculum.findMyUnpassedSubjects(jwt).stream()
+        return findUpcoming(curriculum.findMyUnpassedSubjects(jwt));
+    }
+
+    public List<Exam> findForStudent(Long studentId, Jwt jwt) {
+        return findUpcoming(curriculum.findUnpassedSubjects(studentId, jwt));
+    }
+
+    private List<Exam> findUpcoming(List<CurriculumClient.Subject> subjects) {
+        List<Long> subjectIds = subjects.stream()
                 .map(CurriculumClient.Subject::id)
                 .toList();
 
@@ -96,8 +104,7 @@ public class ExamService {
         }
 
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Europe/Belgrade"));
-        return repository.findBySubjectIdInAndStartTimeAfterOrderByStartTimeAsc(
-                subjectIds, now);
+        return repository.findBySubjectIdInAndStartTimeAfterOrderByStartTimeAsc(subjectIds, now);
     }
 
     public record ExamDetails(

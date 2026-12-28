@@ -130,4 +130,8 @@ export class Grading {
   publishSitting(examId: number, subjectName: string) {
     return this.http.put<void>(`/api/grades/exam/${examId}/publish`, { subjectName });
   }
+
+  getStudentPublishedGrades(studentId: number) {
+    return this.http.get<PublishedGrade[]>(`/api/grades/students/${studentId}`);
+  }
 }

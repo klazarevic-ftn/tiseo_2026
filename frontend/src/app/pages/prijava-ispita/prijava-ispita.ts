@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { TableModule } from 'primeng/table';
 import { forkJoin, of, switchMap } from 'rxjs';
 import { Curriculum } from '../../services/curriculum';
@@ -19,6 +19,8 @@ export class PrijavaIspita implements OnInit {
   private user = inject(User);
   private payment = inject(Payment);
 
+  profileStudentId = input<number>();
+
   exams = signal<Exam[]>([]);
   subjectNames = signal(new Map<number, string>());
   registeredIds = signal(new Set<number>());
@@ -37,15 +39,24 @@ export class PrijavaIspita implements OnInit {
   }
 
   private load(): void {
+    const studentId = this.profileStudentId();
+    const requests = studentId === undefined
+      ? {
+        exams: this.scheduling.getMyExams(),
+        registrations: this.scheduling.getMyExamRegistrations(),
+        subjects: this.curriculum.getMyUnpassedSubjects(),
+      }
+      : {
+        exams: this.scheduling.getStudentExams(studentId),
+        registrations: this.scheduling.getStudentExamRegistrations(studentId),
+        subjects: this.curriculum.getStudentUnpassedSubjects(studentId),
+      };
+
     this.loading.set(true);
     this.error.set(false);
     this.balance.set(null);
 
-    forkJoin({
-      exams: this.scheduling.getMyExams(),
-      registrations: this.scheduling.getMyExamRegistrations(),
-      subjects: this.curriculum.getMyUnpassedSubjects(),
-    }).subscribe({
+    forkJoin(requests).subscribe({
       next: ({ exams, registrations, subjects }) => {
         this.subjectNames.set(new Map(subjects.map((subject) => [subject.id, subject.name])));
         this.registeredIds.set(new Set(registrations.map((registration) => registration.examId)));
@@ -58,18 +69,19 @@ export class PrijavaIspita implements OnInit {
       },
     });
 
-    this.user
-      .getMyProfile()
-      .pipe(
+    const balanceRequest = studentId === undefined
+      ? this.user.getMyProfile().pipe(
         switchMap((profile) => {
           const student = profile.students[0];
           return student ? this.payment.getBalance(student.id) : of(null);
         }),
       )
-      .subscribe({
-        next: (result) => this.balance.set(result?.balance ?? null),
-        error: () => this.balance.set(null),
-      });
+      : this.payment.getStudentBalance(studentId);
+
+    balanceRequest.subscribe({
+      next: (result) => this.balance.set(result?.balance ?? null),
+      error: () => this.balance.set(null),
+    });
   }
 
   toggleExam(examId: number, checked: boolean): void {
@@ -83,13 +95,14 @@ export class PrijavaIspita implements OnInit {
     const examIds = this.selectedIds();
     const balance = this.balance();
     const total = this.total();
+    const studentId = this.profileStudentId();
 
     if (this.submitting() || examIds.length === 0 || balance === null) {
       return;
     }
 
     if (balance < total) {
-      window.alert('Nemate dovoljno sredstava za prijavu izabranih ispita.');
+      window.alert('Nema dovoljno sredstava za prijavu izabranih ispita.');
       return;
     }
 
@@ -101,8 +114,8 @@ export class PrijavaIspita implements OnInit {
     if (
       !window.confirm(
         `Prijaviti izabrane ispite?\n\n` +
-          `Ukupno za prijavu: ${format.format(total)} RSD\n` +
-          `Preostalo stanje: ${format.format(balance - total)} RSD`,
+        `Ukupno za prijavu: ${format.format(total)} RSD\n` +
+        `Preostalo stanje: ${format.format(balance - total)} RSD`,
       )
     ) {
       return;
@@ -110,7 +123,12 @@ export class PrijavaIspita implements OnInit {
 
     this.actionError.set('');
     this.submitting.set(true);
-    this.scheduling.registerExams(examIds).subscribe({
+
+    const request = studentId === undefined
+      ? this.scheduling.registerExams(examIds)
+      : this.scheduling.registerStudentExams(studentId, examIds);
+
+    request.subscribe({
       next: () => {
         this.selectedIds.set([]);
         this.submitting.set(false);

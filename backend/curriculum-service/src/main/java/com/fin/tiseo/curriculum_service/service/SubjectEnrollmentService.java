@@ -50,12 +50,25 @@ public class SubjectEnrollmentService {
     }
 
     public List<Subject> findMyUnpassedSubjects(Jwt jwt) {
-        Set<GradeClient.PassedGrade> passed = Set.copyOf(grades.findMyPassedGrades(jwt));
+        List<GradeClient.PassedGrade> passed = grades.findMyPassedGrades(jwt);
 
         return users.currentStudentIds(jwt).stream()
-                .flatMap(studentId -> findSubjects(studentId).stream()
-                        .filter(subject -> !passed.contains(
-                                new GradeClient.PassedGrade(studentId, subject.getId()))))
+                .flatMap(studentId -> unpassedSubjects(studentId, passed).stream())
+                .toList();
+    }
+
+    public List<Subject> findUnpassedSubjects(Long studentId, Jwt jwt) {
+        return unpassedSubjects(studentId, grades.findPassedGrades(studentId, jwt));
+    }
+
+    private List<Subject> unpassedSubjects(Long studentId, List<GradeClient.PassedGrade> passed) {
+        Set<Long> passedSubjectIds = Set.copyOf(passed.stream()
+                .filter(grade -> studentId.equals(grade.studentId()))
+                .map(GradeClient.PassedGrade::subjectId)
+                .toList());
+
+        return findSubjects(studentId).stream()
+                .filter(subject -> !passedSubjectIds.contains(subject.getId()))
                 .toList();
     }
 }

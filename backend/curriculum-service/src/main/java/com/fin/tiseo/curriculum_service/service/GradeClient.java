@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import java.time.LocalDate;
 
 @Service
 public class GradeClient {
@@ -18,9 +19,15 @@ public class GradeClient {
     }
 
     public List<PassedGrade> findMyPassedGrades(Jwt jwt) {
-        RestClient.RequestHeadersSpec<?> request =
-                client.get().uri("/api/grades/me/passed");
+        return readPassedGrades("/api/grades/me/passed", jwt);
+    }
 
+    public List<PassedGrade> findPassedGrades(Long studentId, Jwt jwt) {
+        return readPassedGrades("/api/grades/students/{studentId}/passed", jwt, studentId);
+    }
+
+    private List<PassedGrade> readPassedGrades(String path, Jwt jwt, Object... variables) {
+        RestClient.RequestHeadersSpec<?> request = client.get().uri(path, variables);
         request.headers(headers -> headers.setBearerAuth(jwt.getTokenValue()));
 
         PassedGrade[] grades = request.retrieve().body(PassedGrade[].class);
@@ -28,5 +35,5 @@ public class GradeClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record PassedGrade(Long studentId, Long subjectId) {}
+    public record PassedGrade(Long studentId, Long subjectId, LocalDate passedOn) {}
 }

@@ -55,6 +55,14 @@ public class SubjectController {
         service.delete(id);
     }
 
+    @GetMapping("/students/{studentId}/unpassed")
+    public List<Subject> findUnpassedSubjects(
+            @PathVariable("studentId") Long studentId,
+            JwtAuthenticationToken authentication
+    ) {
+        return subjectEnrollments.findUnpassedSubjects(studentId, authentication.getToken());
+    }
+
     public record SubjectRequest(
             @NotBlank @Size(max = 255) String name,
             @NotBlank String description,

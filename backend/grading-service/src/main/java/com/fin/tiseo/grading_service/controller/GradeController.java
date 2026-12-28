@@ -52,6 +52,16 @@ public class GradeController {
                 examId, request.subjectName(), authentication.getToken(), administrator);
     }
 
+    @GetMapping("/students/{studentId}/passed")
+    public List<Grade> findPassedGrades(@PathVariable("studentId") Long studentId) {
+        return service.findPassedGrades(studentId);
+    }
+
+    @GetMapping("/students/{studentId}")
+    public List<Grade> findPublishedGrades(@PathVariable("studentId") Long studentId) {
+        return service.findPublishedGrades(studentId);
+    }
+
     public record PublishSittingRequest(@NotBlank String subjectName) {}
 
     public record PublishRequest(

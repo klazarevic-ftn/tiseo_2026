@@ -1,14 +1,16 @@
-<h1>Finansijska kartica</h1>
+@if (profileStudentId() === null) {
+  <h1>Finansijska kartica</h1>
 
-@if (isAdmin) {
-  <app-student-search (studentSelected)="load($event?.id ?? null)" />
-} @else if (students().length > 1) {
-  <label for="finance-student">Broj indeksa</label>
-  <select id="finance-student" #student (change)="load(+student.value)">
-    @for (record of students(); track record.id) {
-      <option [value]="record.id">{{ record.index }}</option>
-    }
-  </select>
+  @if (isAdmin) {
+    <app-student-search (studentSelected)="load($event?.id ?? null)" />
+  } @else if (students().length > 1) {
+    <label for="finance-student">Broj indeksa</label>
+    <select id="finance-student" #student (change)="load(+student.value)">
+      @for (record of students(); track record.id) {
+        <option [value]="record.id">{{ record.index }}</option>
+      }
+    </select>
+  }
 }
 
 @if (history(); as data) {
@@ -16,16 +18,59 @@
   <p><strong>Ukupno potrošeno:</strong> {{ totalSpent() | number:'1.2-2' }} RSD</p>
   <p><strong>Raspoloživa sredstva:</strong> {{ data.balance | number:'1.2-2' }} RSD</p>
 
-  <p-selectbutton
-    [options]="options"
-    [ngModel]="filter()"
-    (ngModelChange)="filter.set($event)"
-    [allowEmpty]="false"
-    aria-label="Vrsta prometa"
-  />
+  @if (isAdmin) {
+    <form #depositForm="ngForm" (ngSubmit)="saveDeposit()">
+      <label for="deposit-amount">Iznos uplate (RSD)</label>
+      <input
+        id="deposit-amount"
+        name="amount"
+        type="number"
+        min="0.01"
+        max="9999999.99"
+        step="0.01"
+        required
+        [(ngModel)]="depositAmount"
+        [disabled]="saving()"
+      >
+      <button type="submit" [disabled]="saving() || depositForm.invalid === true">
+        Evidentiraj uplatu
+      </button>
+    </form>
+  }
 
-  <p-table [value]="rows()" [showGridlines]="true"
-           sortField="date" [sortOrder]="-1">
+  <p-tabs [(value)]="filter" [lazy]="true">
+    <p-tablist aria-label="Vrsta prometa">
+      @for (option of options; track option.value) {
+        <p-tab [value]="option.value">{{ option.label }}</p-tab>
+      }
+    </p-tablist>
+
+    <p-tabpanels>
+      @for (option of options; track option.value) {
+        <p-tabpanel [value]="option.value">
+          <ng-template #content>
+            <ng-container *ngTemplateOutlet="transactionTable" />
+          </ng-template>
+        </p-tabpanel>
+      }
+    </p-tabpanels>
+  </p-tabs>
+} @else {
+  <p>{{ status() }}</p>
+
+  @if (isAdmin && accountMissing()) {
+    <button type="button" [disabled]="saving()" (click)="openAccount()">
+      Otvori račun
+    </button>
+  }
+}
+
+@if (actionError(); as message) {
+  <p role="alert">{{ message }}</p>
+}
+
+<ng-template #transactionTable>
+  <p-table [value]="rows()" [showGridlines]="true" sortField="date" [sortOrder]="-1">
     <ng-template #header>
       <tr>
         <th pSortableColumn="date">Datum <p-sort-icon field="date" /></th>
@@ -48,6 +93,4 @@
       <tr><td colspan="4">Nema stavki za prikaz.</td></tr>
     </ng-template>
   </p-table>
-} @else {
-  <p>{{ status() }}</p>
-}
+</ng-template>

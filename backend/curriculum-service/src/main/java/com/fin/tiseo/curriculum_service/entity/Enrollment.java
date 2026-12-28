@@ -27,6 +27,9 @@ public class Enrollment {
     @Column
     private LocalDate endDate;
 
+    @Column(name = "current_year", nullable = false, columnDefinition = "integer default 1")
+    private int currentYear = 1;
+
     @Column(name = "student_id", nullable = false)
     @NotNull
     @Positive

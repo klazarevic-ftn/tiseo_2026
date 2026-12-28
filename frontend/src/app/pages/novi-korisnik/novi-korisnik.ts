@@ -1,10 +1,11 @@
+import { formatDate, NgTemplateOutlet } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Curriculum, type StudyProgram } from '../../services/curriculum';
-import { User, type CreateUserRequest } from '../../services/user';
-import { formatDate, NgTemplateOutlet } from '@angular/common';
-import { TabsModule } from 'primeng/tabs';
 import { TableModule } from 'primeng/table';
+import { TabsModule } from 'primeng/tabs';
+import { Curriculum, type StudyProgram } from '../../services/curriculum';
+import { Payment } from '../../services/payment';
+import { User, type CreateUserRequest } from '../../services/user';
 
 @Component({
   selector: 'app-novi-korisnik',
@@ -15,6 +16,7 @@ import { TableModule } from 'primeng/table';
 export class NoviKorisnik implements OnInit {
   private users = inject(User);
   private curriculum = inject(Curriculum);
+  private payment = inject(Payment);
 
   form: CreateUserRequest = this.emptyForm();
   studyProgramId: number | null = null;
@@ -96,10 +98,22 @@ export class NoviKorisnik implements OnInit {
 
   private enroll(studentId: number, programId: number, startDate: string): void {
     this.curriculum.createEnrollment(studentId, programId, startDate).subscribe({
-      next: () => this.finish('Student je kreiran i upisan.'),
+      next: () => this.openAccount(studentId),
       error: () => {
         this.saving.set(false);
         this.error.set('Student je kreiran, ali upis nije uspeo. Pokušajte ponovo.');
+      },
+    });
+  }
+
+  private openAccount(studentId: number): void {
+    this.payment.createAccount(studentId).subscribe({
+      next: () => this.finish('Student je kreiran i upisan. Račun je otvoren.'),
+      error: () => {
+        this.finish('Student je kreiran i upisan.');
+        this.error.set(
+          'Otvaranje računa nije potvrđeno. Proverite račun u kartici „Finansijska kartica”.',
+        );
       },
     });
   }

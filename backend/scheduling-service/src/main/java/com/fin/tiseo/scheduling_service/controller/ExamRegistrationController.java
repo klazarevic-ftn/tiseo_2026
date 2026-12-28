@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,6 +46,30 @@ public class ExamRegistrationController {
             JwtAuthenticationToken authentication
     ) {
         service.withdraw(request.registrationIds(), authentication.getToken());
+    }
+
+    @GetMapping("/students/{studentId}")
+    public List<RegistrationRow> findForStudent(@PathVariable("studentId") Long studentId) {
+        return service.findForStudent(studentId);
+    }
+
+    @PostMapping("/students/{studentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void registerForStudent(
+            @PathVariable("studentId") Long studentId,
+            @Valid @RequestBody RegistrationRequest request,
+            JwtAuthenticationToken authentication
+    ) {
+        service.registerForStudent(studentId, request.examIds(), authentication.getToken());
+    }
+
+    @PostMapping("/students/{studentId}/withdraw")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void withdrawForStudent(
+            @PathVariable("studentId") Long studentId,
+            @Valid @RequestBody WithdrawalRequest request
+    ) {
+        service.withdrawForStudent(studentId, request.registrationIds());
     }
 
     public record RegistrationRequest(@NotEmpty List<@NotNull @Positive Long> examIds) {}

@@ -82,4 +82,8 @@ export class User {
       index,
     });
   }
+
+  updateMyEmail(email: string): Observable<UserProfile> {
+    return this.http.put<UserProfile>('/api/users/me', { email });
+  }
 }

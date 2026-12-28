@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { TableModule } from 'primeng/table';
 import { forkJoin } from 'rxjs';
 import { Curriculum } from '../../services/curriculum';
@@ -14,6 +14,8 @@ import { Scheduling, type ExamRegistration } from '../../services/scheduling';
 export class PrijavljeniIspiti implements OnInit {
   private scheduling = inject(Scheduling);
   private curriculum = inject(Curriculum);
+
+  profileStudentId = input<number>();
 
   registrations = signal<ExamRegistration[]>([]);
   subjectNames = signal(new Map<number, string>());
@@ -31,13 +33,21 @@ export class PrijavljeniIspiti implements OnInit {
   }
 
   private load(): void {
+    const studentId = this.profileStudentId();
+    const requests = studentId === undefined
+      ? {
+        registrations: this.scheduling.getMyExamRegistrations(),
+        subjects: this.curriculum.getMyProgramSubjects(),
+      }
+      : {
+        registrations: this.scheduling.getStudentExamRegistrations(studentId),
+        subjects: this.curriculum.getStudentProgramSubjects(studentId),
+      };
+
     this.loading.set(true);
     this.error.set(false);
 
-    forkJoin({
-      registrations: this.scheduling.getMyExamRegistrations(),
-      subjects: this.curriculum.getMyProgramSubjects(),
-    }).subscribe({
+    forkJoin(requests).subscribe({
       next: ({ registrations, subjects }) => {
         this.subjectNames.set(new Map(subjects.map((subject) => [subject.id, subject.name])));
         this.registrations.set(registrations);
@@ -59,6 +69,7 @@ export class PrijavljeniIspiti implements OnInit {
 
   withdraw(): void {
     const registrationIds = this.selectedIds();
+    const studentId = this.profileStudentId();
 
     if (this.submitting() || registrationIds.length === 0) {
       return;
@@ -75,7 +86,12 @@ export class PrijavljeniIspiti implements OnInit {
 
     this.actionError.set('');
     this.submitting.set(true);
-    this.scheduling.withdrawExams(registrationIds).subscribe({
+
+    const request = studentId === undefined
+      ? this.scheduling.withdrawExams(registrationIds)
+      : this.scheduling.withdrawStudentExams(studentId, registrationIds);
+
+    request.subscribe({
       next: () => {
         this.selectedIds.set([]);
         this.submitting.set(false);

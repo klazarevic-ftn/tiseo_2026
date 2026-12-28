@@ -13,26 +13,26 @@
     </label>
 
     <label>
-      Od
+      Početak ispitnog roka
       <input type="date" [(ngModel)]="from">
     </label>
 
-    <label>
-      Do
-      <input type="date" [(ngModel)]="to" [min]="from">
-    </label>
-
-    <button pButton type="button" (click)="load()" [disabled]="!validRange">
+    <button pButton type="button" (click)="load()" [disabled]="!from">
       Prikaži
     </button>
 
-    <button pButton type="button" (click)="generate()" [disabled]="!validRange">
+    <button pButton type="button" (click)="generate()" [disabled]="!from">
       Generiši
     </button>
   </fieldset>
 
   @if (generationMessage()) {
-    <p role="status">{{ generationMessage() }}</p>
+    <div role="status">
+      <p>{{ generationMessage() }}</p>
+      @if (lastExamDate(); as lastDay) {
+        <p>Poslednji zakazani ispit: <strong>{{ lastDay | date:'dd.MM.yyyy.' }}</strong></p>
+      }
+    </div>
   }
 
   @if (unscheduled().length) {

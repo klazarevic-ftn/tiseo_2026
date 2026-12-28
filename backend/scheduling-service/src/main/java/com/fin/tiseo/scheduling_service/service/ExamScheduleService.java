@@ -29,31 +29,39 @@ public class ExamScheduleService {
     private final ExamRepository exams;
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
-    public ScheduleResult generate(
-            LocalDate from, LocalDate to, String semester, Jwt jwt
-    ) {
+    public ScheduleResult generate(LocalDate from, String semester, Jwt jwt) {
+        LocalDate to = periodEnd(from);
         LocalDateTime windowStart = from.atStartOfDay();
         LocalDateTime windowEnd = to.plusDays(1).atStartOfDay();
 
         List<Room> availableRooms = rooms.findAll().stream()
                 .sorted(Comparator.comparing(Room::getId))
                 .toList();
+
         List<Exam> bookedExams = new ArrayList<>(
                 exams.findByStartTimeLessThanAndEndTimeGreaterThan(
                         windowEnd.plusDays(1), windowStart.minusDays(1)));
 
         List<Exam> created = new ArrayList<>();
         List<String> unscheduled = new ArrayList<>();
+        Set<Long> semesterSubjectIds = new HashSet<>();
 
         for (var program : curriculum.findPrograms(jwt)) {
             var subjects = curriculum.findSubjects(program.id(), jwt);
 
             for (var subject : subjects) {
-                if (!semester.equals(subject.semester())
-                        || bookedExams.stream().anyMatch(exam ->
+                if (!semester.equals(subject.semester())) {
+                    continue;
+                }
+
+                semesterSubjectIds.add(subject.id());
+
+                boolean alreadyScheduled = bookedExams.stream().anyMatch(exam ->
                         exam.getSubjectId().equals(subject.id())
                                 && !exam.getStartTime().isBefore(windowStart)
-                                && exam.getStartTime().isBefore(windowEnd))) {
+                                && exam.getStartTime().isBefore(windowEnd));
+
+                if (alreadyScheduled) {
                     continue;
                 }
 
@@ -84,14 +92,14 @@ public class ExamScheduleService {
                 Set<LocalDate> blockedDays = new HashSet<>();
                 for (Exam booked : bookedExams) {
                     if (cohortSubjectIds.contains(booked.getSubjectId())) {
-                        LocalDate examDay = booked.getStartTime().toLocalDate();
-                        blockedDays.add(examDay);
+                        blockedDays.add(booked.getStartTime().toLocalDate());
                     }
                 }
 
                 Exam exam = findSlot(
                         subject.id(), professors.getFirst().teachingStaffId(),
                         from, to, suitableRooms, bookedExams, blockedDays);
+
                 if (exam == null) {
                     unscheduled.add(subject.name() + " — nema slobodnog termina.");
                 } else {
@@ -102,7 +110,19 @@ public class ExamScheduleService {
         }
 
         exams.saveAll(created);
-        return new ScheduleResult(created.size(), unscheduled);
+
+        LocalDate lastExamDate = bookedExams.stream()
+                .filter(exam -> semesterSubjectIds.contains(exam.getSubjectId()))
+                .map(exam -> exam.getStartTime().toLocalDate())
+                .filter(day -> !day.isBefore(from) && !day.isAfter(to))
+                .max(Comparator.naturalOrder())
+                .orElse(null);
+
+        return new ScheduleResult(created.size(), unscheduled, lastExamDate);
+    }
+
+    public static LocalDate periodEnd(LocalDate from) {
+        return from.plusDays(13);
     }
 
     private Exam findSlot(
@@ -144,5 +164,9 @@ public class ExamScheduleService {
         return item.getStartTime().isBefore(end) && item.getEndTime().isAfter(start);
     }
 
-    public record ScheduleResult(int created, List<String> unscheduled) {}
+    public record ScheduleResult(
+            int created,
+            List<String> unscheduled,
+            LocalDate lastExamDate
+    ) {}
 }

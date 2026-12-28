@@ -32,6 +32,10 @@ interface ScheduleResult {
   unscheduled: string[];
 }
 
+interface ExamScheduleResult extends ScheduleResult {
+  lastExamDate: string | null;
+}
+
 export interface ExamRegistration {
   registrationId: number;
   examId: number;
@@ -53,9 +57,9 @@ export class Scheduling {
     return this.http.post<ScheduleResult>('/api/lectures/generate', { semester });
   }
 
-  getExams(from: string, to: string) {
+  getExams(from: string) {
     return this.http.get<Exam[]>('/api/exams', {
-      params: { from, to },
+      params: { from },
     });
   }
 
@@ -75,11 +79,10 @@ export class Scheduling {
     return this.http.post<void>('/api/exam-registrations/me/withdraw', { registrationIds });
   }
 
-  generateExams(semester: Semester, from: string, to: string) {
-    return this.http.post<ScheduleResult>('/api/exams/generate', {
+  generateExams(semester: Semester, from: string) {
+    return this.http.post<ExamScheduleResult>('/api/exams/generate', {
       semester,
       from,
-      to,
     });
   }
 
@@ -123,5 +126,24 @@ export class Scheduling {
         to: `${sunday.toISOString().slice(0, 10)}T23:59:59`,
       },
     });
+  }
+
+  getStudentExams(studentId: number) {
+    return this.http.get<Exam[]>(`/api/exams/students/${studentId}`);
+  }
+
+  getStudentExamRegistrations(studentId: number) {
+    return this.http.get<ExamRegistration[]>(`/api/exam-registrations/students/${studentId}`);
+  }
+
+  registerStudentExams(studentId: number, examIds: number[]) {
+    return this.http.post<void>(`/api/exam-registrations/students/${studentId}`, { examIds });
+  }
+
+  withdrawStudentExams(studentId: number, registrationIds: number[]) {
+    return this.http.post<void>(
+      `/api/exam-registrations/students/${studentId}/withdraw`,
+      { registrationIds },
+    );
   }
 }

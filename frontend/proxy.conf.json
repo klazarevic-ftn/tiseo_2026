@@ -20,7 +20,9 @@
   "/api/student-assessments/bulk": { "target": "http://127.0.0.1:8084" },
   "/api/exam-attempts/**": { "target": "http://127.0.0.1:8084" },
   "/api/grades/**": { "target": "http://127.0.0.1:8084" },
+  "/api/student-accounts": { "target": "http://127.0.0.1:8085" },
   "/api/student-accounts/**": { "target": "http://127.0.0.1:8085" },
+  "/api/payments": { "target": "http://127.0.0.1:8085" },
   "/api/payments/**": { "target": "http://127.0.0.1:8085" },
   "/api/transactions/**": { "target": "http://127.0.0.1:8085" },
   "/api/documents/**": { "target": "http://127.0.0.1:8086" }

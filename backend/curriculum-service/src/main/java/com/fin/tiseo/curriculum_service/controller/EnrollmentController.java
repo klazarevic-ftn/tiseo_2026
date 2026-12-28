@@ -69,6 +69,26 @@ public class EnrollmentController {
         service.delete(id);
     }
 
+    @GetMapping("/students/{studentId}/advancement")
+    public EnrollmentService.AdvancementStatus getAdvancementStatus(
+            @PathVariable("studentId") Long studentId,
+            JwtAuthenticationToken authentication
+    ) {
+        return service.getAdvancementStatus(studentId, authentication.getToken());
+    }
+
+    @PostMapping("/students/{studentId}/advancement")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void advance(
+            @PathVariable("studentId") Long studentId,
+            @Valid @RequestBody AdvancementRequest request,
+            JwtAuthenticationToken authentication
+    ) {
+        service.advance(studentId, request.targetYear(), authentication.getToken());
+    }
+
+    public record AdvancementRequest(@NotNull @Positive Integer targetYear) {}
+
     public record EnrollmentRequest(
             @NotNull @Positive Long studentId,
             @NotNull @Positive Long studyProgramId,

@@ -39,6 +39,10 @@ public class SecurityConfig {
                         .hasAnyRole("ADMINISTRATOR", "STAFF")
                         .requestMatchers(HttpMethod.GET, "/api/grades/me/passed")
                         .hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/grades/students/*",
+                                "/api/grades/students/*/passed")
+                        .hasRole("ADMINISTRATOR")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter())))

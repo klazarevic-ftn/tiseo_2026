@@ -126,4 +126,12 @@ public class GradeService {
 
         return repository.save(grade);
     }
+
+    public List<Grade> findPassedGrades(Long studentId) {
+        return repository.findByStudentIdInAndValueGreaterThanEqual(List.of(studentId), 6);
+    }
+
+    public List<Grade> findPublishedGrades(Long studentId) {
+        return repository.findByStudentIdOrderBySubjectNameAsc(studentId);
+    }
 }

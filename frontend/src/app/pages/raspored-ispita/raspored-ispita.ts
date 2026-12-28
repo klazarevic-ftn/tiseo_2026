@@ -25,7 +25,6 @@ export class RasporedIspita implements OnInit {
   isAdmin = keycloak.hasRealmRole('ADMINISTRATOR');
   semester: Semester = 'WINTER';
   from = '';
-  to = '';
 
   exams = signal<Exam[] | null>(null);
   subjectNames = signal(new Map<number, string>());
@@ -34,6 +33,7 @@ export class RasporedIspita implements OnInit {
   lookupError = signal('');
   error = signal('');
   generationMessage = signal('');
+  lastExamDate = signal<string | null>(null);
   unscheduled = signal<string[]>([]);
 
   roomFilter = signal<number | null>(null);
@@ -67,8 +67,8 @@ export class RasporedIspita implements OnInit {
         switchMap((programs) =>
           programs.length
             ? forkJoin(programs.map((program) => this.curriculum.getSubjects(program.id))).pipe(
-                map((groups) => groups.flat()),
-              )
+              map((groups) => groups.flat()),
+            )
             : of<Subject[]>([]),
         ),
       );
@@ -86,30 +86,29 @@ export class RasporedIspita implements OnInit {
       });
   }
 
-  get validRange(): boolean {
-    return this.from !== '' && this.to !== '' && this.from <= this.to;
-  }
-
   load(): void {
-    if (!this.validRange || this.busy()) return;
+    if (!this.from || this.busy()) return;
 
     this.generationMessage.set('');
+    this.lastExamDate.set(null);
     this.unscheduled.set([]);
-    this.loadExams(this.scheduling.getExams(this.from, this.to));
+    this.loadExams(this.scheduling.getExams(this.from));
   }
 
   generate(): void {
-    if (!this.validRange || this.busy()) return;
+    if (!this.from || this.busy()) return;
 
-    const { semester, from, to } = this;
+    const { semester, from } = this;
     this.generationMessage.set('');
+    this.lastExamDate.set(null);
     this.unscheduled.set([]);
 
-    const request = this.scheduling.generateExams(semester, from, to).pipe(
+    const request = this.scheduling.generateExams(semester, from).pipe(
       switchMap((result) => {
         this.generationMessage.set(`Generisano termina: ${result.created}.`);
+        this.lastExamDate.set(result.lastExamDate);
         this.unscheduled.set(result.unscheduled);
-        return this.scheduling.getExams(from, to);
+        return this.scheduling.getExams(from);
       }),
     );
 
@@ -133,7 +132,7 @@ export class RasporedIspita implements OnInit {
         error: () =>
           this.error.set(
             this.generationMessage()
-              ? 'Termini su generisani, ali učitavanje rasporeda nije uspelo.'
+              ? 'Zahtev za generisanje je završen, ali učitavanje rasporeda nije uspelo.'
               : 'Zahtev za raspored ispita nije uspeo.',
           ),
       });

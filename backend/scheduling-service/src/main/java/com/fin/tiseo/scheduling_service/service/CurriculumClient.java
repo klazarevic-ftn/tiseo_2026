@@ -46,6 +46,11 @@ public class CurriculumClient {
                 jwt, StudentSummary[].class, subjectId).size();
     }
 
+    public List<Subject> findUnpassedSubjects(Long studentId, Jwt jwt) {
+        return readList("/api/subjects/students/{studentId}/unpassed",
+                jwt, Subject[].class, studentId);
+    }
+
     private <T> List<T> readList(
             String path, Jwt jwt, Class<T[]> responseType, Object... variables
     ) {

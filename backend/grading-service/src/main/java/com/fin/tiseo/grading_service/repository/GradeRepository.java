@@ -10,4 +10,6 @@ public interface GradeRepository extends JpaRepository<Grade, Long> {
     Optional<Grade> findByStudentIdAndSubjectId(Long studentId, Long subjectId);
 
     List<Grade> findByStudentIdInAndValueGreaterThanEqual(List<Long> studentIds, int minimumGrade);
+
+    List<Grade> findByStudentIdOrderBySubjectNameAsc(Long studentId);
 }

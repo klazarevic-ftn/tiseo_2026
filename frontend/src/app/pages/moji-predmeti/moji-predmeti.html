@@ -72,7 +72,18 @@
                 @for (assessment of courseworkAssessments(); track assessment.id) {
                   <p-tabpanel [value]="assessment.id">
                     @if (activeAssessment()?.id === assessment.id) {
-                      <p>Maksimalan broj poena: {{ assessment.maxPoints }}</p>
+                      <p>
+                        Maksimalan broj poena: {{ assessment.maxPoints }}
+                        @if (assessmentStats(); as stats) {
+                          <br />
+                          Prosek poena: {{ (stats.average | number:'1.0-2') ?? '—' }}
+                          <br />
+                          Ocenjeno: {{ stats.graded }}/{{ stats.enrolled }}
+                          @if (stats.percentage !== null) {
+                            ({{ stats.percentage | number:'1.0-1' }}%)
+                          }
+                        }
+                      </p>
 
                       @if (pointsError()) {
                         <p role="alert">Učitavanje poena nije uspelo.</p>
@@ -134,6 +145,7 @@
             <p>Učitavanje…</p>
           }
         </p-tabpanel>
+
         <p-tabpanel value="exams">
           <app-exam-grading [subjectId]="subject.id" [students]="students() ?? []" />
 

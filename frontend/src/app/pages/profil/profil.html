@@ -13,7 +13,30 @@
     </tr>
     <tr>
       <th scope="row">Email</th>
-      <td>{{ data.user.email }}</td>
+      <td>
+        @if (isStaff) {
+          <form (submit)="$event.preventDefault(); saveEmail(emailInput.value)">
+            <input
+              #emailInput
+              type="email"
+              aria-label="Email"
+              [value]="data.user.email"
+              [disabled]="savingEmail()"
+              required
+            />
+            <button type="submit" [disabled]="savingEmail()">Sačuvaj</button>
+          </form>
+
+          @if (emailSaved()) {
+            <div role="status">Email adresa je sačuvana.</div>
+          }
+          @if (emailError()) {
+            <div role="alert">Čuvanje email adrese nije uspelo.</div>
+          }
+        } @else {
+          {{ data.user.email }}
+        }
+      </td>
     </tr>
 
       @for (student of data.students; track student.id) {

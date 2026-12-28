@@ -6,21 +6,29 @@
       #studentSearch
       [profileMode]="true"
       [profileStudent]="selectedStudent()"
-      (studentSelected)="selectedStudent.set($event)"
+      (studentSelected)="selectStudent($event)"
     />
   </div>
 
   @if (selectedStudent(); as student) {
-    <button type="button" (click)="selectedStudent.set(null)">
+    <button type="button" (click)="selectStudent(null)">
       Nazad na pretragu
     </button>
 
-    <h2>{{ student.user.firstName }} {{ student.user.lastName }} · {{ student.index }}</h2>
+    <header class="student-heading">
+      <h2>{{ student.user.firstName }} {{ student.user.lastName }} · {{ student.index }}</h2>
+      @if (studyProgramName(); as program) {
+        <p>{{ program }}</p>
+      }
+    </header>
 
-    <p-tabs value="profil" [lazy]="true">
+    <p-tabs [(value)]="profileTab" [lazy]="true">
       <p-tablist>
         <p-tab value="profil">Profil</p-tab>
         <p-tab value="dokumenti">Dokumenti</p-tab>
+        <p-tab value="finansije">Finansijska kartica</p-tab>
+        <p-tab value="ispiti">Ispiti</p-tab>
+        <p-tab value="ocene">Ocene</p-tab>
       </p-tablist>
 
       <p-tabpanels>
@@ -35,6 +43,140 @@
         <p-tabpanel value="dokumenti">
           <ng-template #content>
             <app-dokumenta [profileStudent]="student" />
+          </ng-template>
+        </p-tabpanel>
+
+        <p-tabpanel value="finansije">
+          <ng-template #content>
+            @if (profileTab() === 'finansije') {
+              <app-finansije [profileStudentId]="student.id" />
+            }
+          </ng-template>
+        </p-tabpanel>
+
+        <p-tabpanel value="ispiti">
+          <ng-template #content>
+            @if (profileTab() === 'ispiti') {
+              <p-tabs [(value)]="examTab">
+                <p-tablist>
+                  <p-tab value="prijava">Prijava ispita</p-tab>
+                  <p-tab value="prijavljeni">Prijavljeni ispiti</p-tab>
+                </p-tablist>
+
+                <p-tabpanels>
+                  <p-tabpanel value="prijava">
+                    @if (examTab() === 'prijava') {
+                      <app-prijava-ispita [profileStudentId]="student.id" />
+                    }
+                  </p-tabpanel>
+
+                  <p-tabpanel value="prijavljeni">
+                    @if (examTab() === 'prijavljeni') {
+                      <app-prijavljeni-ispiti [profileStudentId]="student.id" />
+                    }
+                  </p-tabpanel>
+                </p-tabpanels>
+              </p-tabs>
+            }
+          </ng-template>
+        </p-tabpanel>
+
+        <p-tabpanel value="ocene">
+          <ng-template #content>
+            @if (advancement(); as status) {
+              <div class="advancement-summary">
+                <table>
+                  <tbody>
+                  <tr>
+                    <th scope="row">Trenutna godina</th>
+                    <td>{{ status.currentYear }}.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">ESPB u ovoj školskoj godini</th>
+                    <td>{{ status.academicYearEcts }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Ukupno ESPB</th>
+                    <td>{{ status.totalEcts }}</td>
+                  </tr>
+                  </tbody>
+                </table>
+
+                @if (!status.blockedReason) {
+                  <button
+                    pButton
+                    type="button"
+                    [disabled]="advancing()"
+                    (click)="advanceStudent(student.id)"
+                  >
+                    Upiši {{ status.currentYear + 1 }}. godinu
+                  </button>
+                }
+              </div>
+
+              @if (status.blockedReason) {
+                <p>{{ status.blockedReason }}</p>
+              }
+            } @else if (advancementError()) {
+              <p role="alert">{{ advancementError() }}</p>
+            } @else {
+              <p>Učitavanje uslova za upis…</p>
+            }
+
+            @if (advanceMessage()) {
+              <p role="status">{{ advanceMessage() }}</p>
+            }
+            @if (advanceError()) {
+              <p role="alert">{{ advanceError() }}</p>
+            }
+
+            @if (gradesError()) {
+              <p role="alert">Učitavanje predmeta i ocena nije uspelo.</p>
+            } @else {
+              <p-table
+                [value]="subjectResults()"
+                [loading]="gradesLoading()"
+                [showGridlines]="true"
+              >
+                <ng-template #header>
+                  <tr>
+                    <th>Predmet</th>
+                    <th>Godina</th>
+                    <th>ESPB</th>
+                    <th>Ocena</th>
+                    <th>Status</th>
+                    <th>Datum polaganja</th>
+                    <th>Nastavnik</th>
+                  </tr>
+                </ng-template>
+
+                <ng-template #body let-row>
+                  <tr>
+                    <td>{{ row.name }}</td>
+                    <td>{{ row.studyYear ?? '—' }}</td>
+                    <td>{{ row.ects ?? '—' }}</td>
+                    <td>{{ row.grade?.value ?? '—' }}</td>
+                    <td>
+                      @if (row.grade; as grade) {
+                        {{ grade.value >= 6 ? 'Položen' : 'Nepoložen' }}
+                      } @else {
+                        Bez objavljene ocene
+                      }
+                    </td>
+                    <td>{{ row.grade?.passedOn ? (row.grade.passedOn | date: 'dd.MM.yyyy.') : '—' }}</td>
+                    <td>{{ row.grade?.professorName ?? '—' }}</td>
+                  </tr>
+                </ng-template>
+
+                <ng-template #emptymessage>
+                  @if (!gradesLoading()) {
+                    <tr>
+                      <td colspan="7">Nema evidentiranih predmeta.</td>
+                    </tr>
+                  }
+                </ng-template>
+              </p-table>
+            }
           </ng-template>
         </p-tabpanel>
       </p-tabpanels>

@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
+import { forkJoin, map, of, switchMap } from 'rxjs';
 
 export interface StudyProgramRequest {
   name: string;
@@ -28,12 +29,6 @@ export interface Subject extends Omit<SubjectRequest, 'studyProgramId'> {
   studyProgram: StudyProgram;
 }
 
-export interface Enrollment {
-  id: number;
-  studentId: number;
-  studyProgram: { name: string };
-}
-
 export interface TeachingAssignment {
   id: number;
   teachingStaffId: number;
@@ -46,6 +41,22 @@ export interface StudentSummary {
   index: string;
   firstName: string;
   lastName: string;
+}
+
+export interface AdvancementStatus {
+  currentYear: number;
+  academicYearEcts: number;
+  totalEcts: number;
+  requiredTotalEcts: number;
+  blockedReason: string | null;
+}
+
+export interface Enrollment {
+  id: number;
+  studentId: number;
+  startDate: string;
+  endDate: string | null;
+  studyProgram: { id: number; name: string };
 }
 
 @Service()
@@ -126,5 +137,42 @@ export class Curriculum {
     return this.http.get<TeachingAssignment[]>('/api/teaching-assignments', {
       params: { teachingStaffId },
     });
+  }
+
+  getStudentUnpassedSubjects(studentId: number) {
+    return this.http.get<Subject[]>(`/api/subjects/students/${studentId}/unpassed`);
+  }
+
+  getStudentEnrollments(studentId: number) {
+    return this.http.get<Enrollment[]>('/api/enrollments', {
+      params: { studentId },
+    });
+  }
+
+  getStudentProgramSubjects(studentId: number) {
+    return this.getStudentEnrollments(studentId).pipe(
+      switchMap((enrollments) => {
+        const programIds = [...new Set(enrollments.map(({ studyProgram }) => studyProgram.id))];
+
+        return programIds.length
+          ? forkJoin(programIds.map((id) => this.getSubjects(id))).pipe(
+            map((subjects) => subjects.flat()),
+          )
+          : of<Subject[]>([]);
+      }),
+    );
+  }
+
+  getAdvancementStatus(studentId: number) {
+    return this.http.get<AdvancementStatus>(
+      `/api/enrollments/students/${studentId}/advancement`,
+    );
+  }
+
+  advanceStudent(studentId: number, targetYear: number) {
+    return this.http.post<void>(
+      `/api/enrollments/students/${studentId}/advancement`,
+      { targetYear },
+    );
   }
 }

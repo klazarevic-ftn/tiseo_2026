@@ -57,15 +57,17 @@ public class ExamController {
     public List<Exam> findByDateRange(
             @RequestParam("from")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam("to")
+            @RequestParam(value = "to", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ) {
-        if (to.isBefore(from)) {
+        LocalDate end = to == null ? ExamScheduleService.periodEnd(from) : to;
+
+        if (end.isBefore(from)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Krajnji datum mora biti na ili posle početnog.");
         }
 
-        return service.findByDateRange(from, to);
+        return service.findByDateRange(from, end);
     }
 
     @PostMapping("/generate")
@@ -73,13 +75,7 @@ public class ExamController {
             @Valid @RequestBody GenerateRequest request,
             JwtAuthenticationToken authentication
     ) {
-        if (request.to().isBefore(request.from())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Krajnji datum mora biti na ili posle početnog.");
-        }
-
-        return scheduler.generate(
-                request.from(), request.to(), request.semester(), authentication.getToken());
+        return scheduler.generate(request.from(), request.semester(), authentication.getToken());
     }
 
     @GetMapping("/assigned")
@@ -100,6 +96,14 @@ public class ExamController {
                 examId, authentication.getToken(), isAdministrator(authentication));
     }
 
+    @GetMapping("/students/{studentId}")
+    public List<Exam> findForStudent(
+            @PathVariable("studentId") Long studentId,
+            JwtAuthenticationToken authentication
+    ) {
+        return service.findForStudent(studentId, authentication.getToken());
+    }
+
     private boolean isAdministrator(JwtAuthenticationToken authentication) {
         return authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMINISTRATOR"));
@@ -107,7 +111,6 @@ public class ExamController {
 
     public record GenerateRequest(
             @NotNull LocalDate from,
-            @NotNull LocalDate to,
             @NotNull @Pattern(regexp = "WINTER|SUMMER") String semester
     ) {}
 }

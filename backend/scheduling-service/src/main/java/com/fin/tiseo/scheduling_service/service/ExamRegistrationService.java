@@ -31,9 +31,21 @@ public class ExamRegistrationService {
 
     @Transactional(readOnly = true)
     public List<RegistrationRow> findMine(Jwt jwt) {
-        return users.currentStudentIds(jwt).stream()
+        return findActiveRegistrations(users.currentStudentIds(jwt));
+    }
+
+    @Transactional(readOnly = true)
+    public List<RegistrationRow> findForStudent(Long studentId) {
+        return findActiveRegistrations(List.of(studentId));
+    }
+
+    private List<RegistrationRow> findActiveRegistrations(List<Long> studentIds) {
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Europe/Belgrade"));
+
+        return studentIds.stream()
                 .flatMap(studentId ->
                         repository.findByStudentIdAndRefundTransactionIdIsNull(studentId).stream())
+                .filter(registration -> registration.getExam().getStartTime().isAfter(now))
                 .map(this::toRow)
                 .sorted(Comparator.comparing(RegistrationRow::startTime))
                 .toList();
@@ -46,7 +58,20 @@ public class ExamRegistrationService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.FORBIDDEN, "Prijava ispita je dostupna studentima."));
 
-        Set<Long> eligibleSubjectIds = Set.copyOf(curriculum.findMyUnpassedSubjects(jwt).stream()
+        register(studentId, examIds, curriculum.findMyUnpassedSubjects(jwt));
+    }
+
+    @Transactional
+    public void registerForStudent(Long studentId, List<Long> examIds, Jwt jwt) {
+        register(studentId, examIds, curriculum.findUnpassedSubjects(studentId, jwt));
+    }
+
+    private void register(
+            Long studentId,
+            List<Long> examIds,
+            List<CurriculumClient.Subject> eligibleSubjects
+    ) {
+        Set<Long> eligibleSubjectIds = Set.copyOf(eligibleSubjects.stream()
                 .map(CurriculumClient.Subject::id)
                 .toList());
 
@@ -96,9 +121,17 @@ public class ExamRegistrationService {
 
     @Transactional
     public void withdraw(List<Long> registrationIds, Jwt jwt) {
+        withdraw(registrationIds, users.currentStudentIds(jwt));
+    }
+
+    @Transactional
+    public void withdrawForStudent(Long studentId, List<Long> registrationIds) {
+        withdraw(registrationIds, List.of(studentId));
+    }
+
+    private void withdraw(List<Long> registrationIds, List<Long> studentIds) {
         List<Long> selectedIds = registrationIds.stream().distinct().toList();
         List<ExamRegistration> selected = repository.findByIdInOrderByIdAsc(selectedIds);
-        List<Long> studentIds = users.currentStudentIds(jwt);
 
         if (selected.isEmpty() || selected.size() != selectedIds.size()) {
             throw new ResponseStatusException(

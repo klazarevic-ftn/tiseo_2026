@@ -17,6 +17,7 @@ import {
   type CourseworkType,
   type StudentAssessment,
 } from '../../services/grading';
+import { DecimalPipe } from '@angular/common';
 
 interface ScoreDraft {
   studentId: number;
@@ -26,7 +27,7 @@ interface ScoreDraft {
 
 @Component({
   selector: 'app-moji-predmeti',
-  imports: [Modal, FormsModule, TabsModule, ExamGrading],
+  imports: [Modal, FormsModule, TabsModule, ExamGrading, DecimalPipe],
   templateUrl: './moji-predmeti.html',
   styleUrl: './moji-predmeti.scss',
 })
@@ -64,6 +65,34 @@ export class MojiPredmeti implements OnInit {
           .map((draft) => [draft.studentId, draft.value]),
       ),
   );
+
+  assessmentStats = computed(() => {
+    const students = this.students();
+    if (students === null || this.results() === null) {
+      return null;
+    }
+
+    const scores = this.pointsByStudent();
+    let graded = 0;
+    let totalPoints = 0;
+
+    for (const student of students) {
+      const points = scores.get(student.id);
+      if (points === undefined) {
+        continue;
+      }
+
+      graded++;
+      totalPoints += points;
+    }
+
+    return {
+      graded,
+      enrolled: students.length,
+      average: graded > 0 ? totalPoints / graded : null,
+      percentage: students.length > 0 ? (graded / students.length) * 100 : null,
+    };
+  });
 
   pointsError = signal(false);
   pointsSaving = signal(false);
