@@ -15,8 +15,17 @@ import { Finansije } from '../finansije/finansije';
 import { PrijavaIspita } from '../prijava-ispita/prijava-ispita';
 import { PrijavljeniIspiti } from '../prijavljeni-ispiti/prijavljeni-ispiti';
 import { ButtonModule } from 'primeng/button';
+import { AdminSubjectGrading } from '../../components/admin-subject-grading/admin-subject-grading';
 
 interface SubjectResult {
+  name: string;
+  studyYear: number | null;
+  ects: number | null;
+  grade: PublishedGrade | null;
+}
+
+interface SubjectResult {
+  subjectId: number;
   name: string;
   studyYear: number | null;
   ects: number | null;
@@ -35,7 +44,8 @@ interface SubjectResult {
     PrijavljeniIspiti,
     TableModule,
     DatePipe,
-    ButtonModule
+    ButtonModule,
+    AdminSubjectGrading,
   ],
   templateUrl: './studenti.html',
   styleUrl: './studenti.scss',
@@ -61,6 +71,7 @@ export class Studenti {
   advanceMessage = signal('');
 
   studyProgramName = signal('');
+  gradingSubject = signal<SubjectResult | null>(null);
 
   constructor() {
     effect((onCleanup) => {
@@ -75,9 +86,10 @@ export class Studenti {
       const request = this.curriculum.getStudentEnrollments(student.id).subscribe({
         next: (enrollments) => {
           const current = enrollments
-            .filter((enrollment) =>
-              enrollment.startDate <= today &&
-              (enrollment.endDate === null || enrollment.endDate >= today),
+            .filter(
+              (enrollment) =>
+                enrollment.startDate <= today &&
+                (enrollment.endDate === null || enrollment.endDate >= today),
             )
             .sort((a, b) => b.startDate.localeCompare(a.startDate) || b.id - a.id)[0];
 
@@ -122,6 +134,7 @@ export class Studenti {
             const grade = gradesBySubject.get(id) ?? null;
 
             return {
+              subjectId: id,
               name: subject?.name ?? grade?.subjectName ?? `Predmet #${id}`,
               studyYear: subject?.studyYear ?? null,
               ects: subject?.ects ?? null,
@@ -131,8 +144,7 @@ export class Studenti {
 
           results.sort(
             (a, b) =>
-              (a.studyYear ?? Number.MAX_SAFE_INTEGER) -
-              (b.studyYear ?? Number.MAX_SAFE_INTEGER) ||
+              (a.studyYear ?? Number.MAX_SAFE_INTEGER) - (b.studyYear ?? Number.MAX_SAFE_INTEGER) ||
               a.name.localeCompare(b.name, 'sr-Latn', { numeric: true }),
           );
 
@@ -169,6 +181,10 @@ export class Studenti {
     this.advanceError.set('');
     this.advanceMessage.set('');
     this.selectedStudent.set(student);
+  }
+
+  reloadGrades(): void {
+    this.gradesReload.update((revision) => revision + 1);
   }
 
   advanceStudent(studentId: number): void {
@@ -214,7 +230,7 @@ export class Studenti {
     if (updated) {
       this.selectedStudent.set(updated);
       search.results.update((results) =>
-        results.map((student) => student.id === updated.id ? updated : student),
+        results.map((student) => (student.id === updated.id ? updated : student)),
       );
     }
   }

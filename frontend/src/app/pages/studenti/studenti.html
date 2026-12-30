@@ -22,6 +22,16 @@
       }
     </header>
 
+    @if (gradingSubject(); as subject) {
+      <app-admin-subject-grading
+        [studentId]="student.id"
+        [subjectId]="subject.subjectId"
+        [subjectName]="subject.name"
+        (closed)="gradingSubject.set(null)"
+        (published)="reloadGrades()"
+      />
+    }
+
     <p-tabs [(value)]="profileTab" [lazy]="true">
       <p-tablist>
         <p-tab value="profil">Profil</p-tab>
@@ -147,6 +157,7 @@
                     <th>Status</th>
                     <th>Datum polaganja</th>
                     <th>Nastavnik</th>
+                    <th></th>
                   </tr>
                 </ng-template>
 
@@ -165,6 +176,11 @@
                     </td>
                     <td>{{ row.grade?.passedOn ? (row.grade.passedOn | date: 'dd.MM.yyyy.') : '—' }}</td>
                     <td>{{ row.grade?.professorName ?? '—' }}</td>
+                    <td>
+                      <button pButton type="button" (click)="gradingSubject.set(row)">
+                        Obaveze
+                      </button>
+                    </td>
                   </tr>
                 </ng-template>
 

@@ -1,0 +1,154 @@
+<app-modal
+  [title]="subjectName()"
+  [visible]="true"
+  (visibleChange)="!$event && closed.emit()"
+>
+  <p-tabs value="obaveze">
+    <p-tablist>
+      <p-tab value="obaveze">Obaveze</p-tab>
+      <p-tab value="ispiti">Ispiti</p-tab>
+    </p-tablist>
+
+    <p-tabpanels>
+      <p-tabpanel value="obaveze">
+        @if (courseworkLoading()) {
+          <p>Učitavanje obaveza…</p>
+        } @else if (courseworkError()) {
+          <p role="alert">{{ courseworkError() }}</p>
+        } @else if (coursework().length === 0) {
+          <p>Nema definisanih obaveza.</p>
+        } @else {
+          <table>
+            <thead>
+            <tr>
+              <th scope="col">Obaveza</th>
+              <th scope="col">Maksimum</th>
+              <th scope="col">Poeni</th>
+            </tr>
+            </thead>
+            <tbody>
+              @for (row of coursework(); track row.assessment.id) {
+                <tr>
+                  <td>{{ $index + 1 }}. {{ labels[row.assessment.type] }}</td>
+                  <td>{{ row.assessment.maxPoints }}</td>
+                  <td>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      [max]="row.assessment.maxPoints"
+                      [ngModel]="row.points"
+                      (ngModelChange)="editCoursework(row.assessment.id, $event)"
+                      [disabled]="saving()"
+                      [attr.aria-label]="'Poeni za obavezu ' + ($index + 1)"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          <button
+            pButton
+            type="button"
+            [disabled]="saving() || courseworkChanged().length === 0"
+            (click)="saveCoursework()"
+          >
+            Sačuvaj poene
+          </button>
+        }
+      </p-tabpanel>
+
+      <p-tabpanel value="ispiti">
+        @if (attemptsLoading()) {
+          <p>Učitavanje prijava…</p>
+        } @else if (attemptsError()) {
+          <p role="alert">{{ attemptsError() }}</p>
+        } @else if (attempts().length === 0) {
+          <p>Student nema prijavljenih ispita za ovaj predmet.</p>
+        } @else {
+          <label>
+            Termin ispita
+            <select
+              [ngModel]="selectedExamId()"
+              (ngModelChange)="selectExam($event)"
+              [disabled]="saving() || courseworkLoading()"
+            >
+              <option [ngValue]="null" disabled>Izaberite termin</option>
+              @for (attempt of attempts(); track attempt.examId) {
+                <option [ngValue]="attempt.examId">
+                  {{ attempt.startTime | date:'dd.MM.yyyy. HH:mm' }}
+                </option>
+              }
+            </select>
+          </label>
+
+          @if (activeAttempt(); as attempt) {
+            @if (courseworkError()) {
+              <p role="alert">{{ courseworkError() }}</p>
+            } @else if (examAssessments().length === 0) {
+              <p>Ispitna obaveza nije definisana za ovaj predmet.</p>
+            } @else {
+              @if (attempt.row.assessmentId === null) {
+                <p>
+                  <label>
+                    Ispitna obaveza
+                    <select
+                      [ngModel]="examAssessmentId()"
+                      (ngModelChange)="examAssessmentId.set($event)"
+                      [disabled]="saving()"
+                    >
+                      @for (assessment of examAssessments(); track assessment.id) {
+                        <option [ngValue]="assessment.id">
+                          {{ $index + 1 }}. Ispit
+                          ({{ assessment.minPoints }}–{{ assessment.maxPoints }} poena)
+                        </option>
+                      }
+                    </select>
+                  </label>
+                </p>
+              }
+
+              @if (examAssessment(); as assessment) {
+                <p>Minimum za prolaz: {{ assessment.minPoints }} · Maksimum: {{ assessment.maxPoints }}</p>
+
+                <label>
+                  Poeni
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    [max]="assessment.maxPoints"
+                    [ngModel]="examPoints()"
+                    (ngModelChange)="examPoints.set($event)"
+                    [disabled]="saving()"
+                  />
+                </label>
+
+                <button
+                  pButton
+                  type="button"
+                  [disabled]="saving() || examPoints() === null || examPoints() === attempt.row.points"
+                  (click)="saveExam()"
+                >
+                  Sačuvaj poene
+                </button>
+
+                <button pButton type="button" [disabled]="!canPublish()" (click)="publishGrade()">
+                  Objavi ocenu
+                </button>
+              }
+            }
+          }
+        }
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+
+  @if (actionError()) {
+    <p role="alert">{{ actionError() }}</p>
+  }
+  @if (message()) {
+    <p role="status">{{ message() }}</p>
+  }
+</app-modal>
