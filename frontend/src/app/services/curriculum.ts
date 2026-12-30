@@ -156,23 +156,28 @@ export class Curriculum {
 
         return programIds.length
           ? forkJoin(programIds.map((id) => this.getSubjects(id))).pipe(
-            map((subjects) => subjects.flat()),
-          )
+              map((subjects) => subjects.flat()),
+            )
           : of<Subject[]>([]);
       }),
     );
   }
 
   getAdvancementStatus(studentId: number) {
-    return this.http.get<AdvancementStatus>(
-      `/api/enrollments/students/${studentId}/advancement`,
-    );
+    return this.http.get<AdvancementStatus>(`/api/enrollments/students/${studentId}/advancement`);
   }
 
   advanceStudent(studentId: number, targetYear: number) {
-    return this.http.post<void>(
-      `/api/enrollments/students/${studentId}/advancement`,
-      { targetYear },
-    );
+    return this.http.post<void>(`/api/enrollments/students/${studentId}/advancement`, {
+      targetYear,
+    });
+  }
+
+  replaceLeadProfessor(assignmentId: number, subjectId: number, teachingStaffId: number) {
+    return this.http.put<TeachingAssignment>(`/api/teaching-assignments/${assignmentId}`, {
+      subjectId,
+      teachingStaffId,
+      role: 'PROF',
+    });
   }
 }

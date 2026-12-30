@@ -220,9 +220,9 @@
           <p-table class="subject-staff-table" [value]="assignments()" [showGridlines]="true">
             <ng-template #header>
               <tr>
-                <th scope="col">Nastavnik</th>
-                <th scope="col">Uloga</th>
-                <th scope="col"></th>
+                <th>Nastavnik</th>
+                <th>Uloga</th>
+                <th></th>
               </tr>
             </ng-template>
 
@@ -237,48 +237,62 @@
                   }
                 </td>
                 <td>
-                  <button type="button"
-                          [disabled]="saving() || assignments().length === 1"
-                          (click)="removeAssignment(assignment.id)">
-                    Ukloni
-                  </button>
+                  @if (assignment.role !== 'PROF') {
+                    <button
+                      type="button"
+                      [disabled]="saving() || assignments().length === 1"
+                      (click)="removeAssignment(assignment.id)"
+                    >
+                      Ukloni
+                    </button>
+                  }
                 </td>
               </tr>
             </ng-template>
 
             <ng-template #emptymessage>
               <tr>
-                <td colspan="3">Izaberite najmanje jednog nastavnika.</td>
+                <td colspan="3">Izaberite glavnog profesora.</td>
               </tr>
             </ng-template>
 
             <ng-template #footer>
               <tr>
                 <td>
-                  <select name="teacher" aria-label="Nastavnik" [(ngModel)]="selectedTeacherId">
+                  <select
+                    name="teacher"
+                    aria-label="Nastavnik"
+                    [(ngModel)]="selectedTeacherId"
+                    [disabled]="saving()"
+                  >
                     <option [ngValue]="null">Izaberite nastavnika</option>
-                    @for (teacher of teachers(); track teacher.id) {
-                      @if (!teacher.user.deleted) {
-                        <option [ngValue]="teacher.id">
-                          {{ teacher.user.firstName }} {{ teacher.user.lastName }}
-                        </option>
-                      }
+                    @for (teacher of availableTeachers(); track teacher.id) {
+                      <option [ngValue]="teacher.id">
+                        {{ teacher.user.firstName }} {{ teacher.user.lastName }}
+                      </option>
                     }
                   </select>
                 </td>
+                <td>{{ leadProfessor() ? roleLabels.TA : roleLabels.PROF }}</td>
                 <td>
-                  <select name="role" aria-label="Uloga" [(ngModel)]="assignmentRole">
-                    <option value="PROF">Profesor</option>
-                    <option value="TA">Asistent</option>
-                  </select>
-                </td>
-                <td>
-                  @if (editingId !== null && assignments().length > 0) {
-                    <button type="button"
-                            [disabled]="saving() || selectedTeacherId === null"
-                            (click)="saveAssignment()">
-                      Dodaj
+                  @if (editingId !== null && assignments().length > 0 && !firstAssignmentPending()) {
+                    <button
+                      type="button"
+                      [disabled]="saving() || selectedTeacherId === null"
+                      (click)="saveAssignment()"
+                    >
+                      {{ leadProfessor() ? 'Dodaj asistenta' : 'Dodeli profesora' }}
                     </button>
+
+                    @if (leadProfessor()) {
+                      <button
+                        type="button"
+                        [disabled]="saving() || selectedTeacherId === null"
+                        (click)="replaceLeadProfessor()"
+                      >
+                        Zameni profesora
+                      </button>
+                    }
                   }
                 </td>
               </tr>
@@ -296,12 +310,17 @@
       }
     </form>
 
-    <button modalFooter pButton type="submit" form="study-editor"
-            [disabled]="studyForm.invalid || saving() ||
-              (form() === 'program'
-                ? !selectedDuration()
-                : assignmentLoading() || assignmentLoadFailed() ||
-                  (assignments().length === 0 && selectedTeacherId === null))">
+    <button
+      modalFooter
+      pButton
+      type="submit"
+      form="study-editor"
+      [disabled]="studyForm.invalid || saving() ||
+    (form() === 'program'
+      ? !selectedDuration()
+      : assignmentLoading() || assignmentLoadFailed() ||
+        (!leadProfessor() && selectedTeacherId === null))"
+    >
       {{ form() === 'subject' && firstAssignmentPending() ? 'Ponovi dodelu' : 'Sačuvaj' }}
     </button>
   </app-modal>

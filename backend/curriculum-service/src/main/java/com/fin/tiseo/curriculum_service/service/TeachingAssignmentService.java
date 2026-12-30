@@ -56,9 +56,19 @@ public class TeachingAssignmentService {
 
     private TeachingAssignment save(TeachingAssignment assignment, Long subjectId,
                                     Long teachingStaffId, TeachingRole role) {
-        Subject subject = subjects.findById(subjectId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Predmet nije pronađen."));
+        var subjectLookup = role == TeachingRole.PROF
+                ? subjects.findForUpdateById(subjectId)
+                : subjects.findById(subjectId);
+
+        Subject subject = subjectLookup.orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Predmet nije pronađen."));
+
+        if (role == TeachingRole.PROF && repository.findBySubjectId(subjectId).stream()
+                .anyMatch(existing -> existing.getRole() == TeachingRole.PROF
+                        && !existing.getId().equals(assignment.getId()))) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Predmet već ima glavnog profesora.");
+        }
 
         assignment.setSubject(subject);
         assignment.setTeachingStaffId(teachingStaffId);

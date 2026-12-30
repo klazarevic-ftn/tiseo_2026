@@ -39,7 +39,18 @@ export class Studije implements OnInit, OnDestroy {
 
   selectedTeacherId: number | null = null;
   assignmentRole: 'PROF' | 'TA' = 'PROF';
-  roleLabels = { PROF: 'Profesor', TA: 'Asistent', DEMO: 'Demonstrator' };
+  roleLabels = { PROF: 'Glavni profesor', TA: 'Asistent', DEMO: 'Demonstrator' };
+
+  leadProfessor = computed(
+    () => this.assignments().find((assignment) => assignment.role === 'PROF') ?? null,
+  );
+
+  availableTeachers = computed(() => {
+    const assignedIds = new Set(this.assignments().map((assignment) => assignment.teachingStaffId));
+    return this.teachers().filter(
+      (teacher) => !teacher.user.deleted && !assignedIds.has(teacher.id),
+    );
+  });
 
   isAdmin = keycloak.hasRealmRole('ADMINISTRATOR');
   programs = signal<StudyProgram[]>([]);
@@ -56,23 +67,23 @@ export class Studije implements OnInit, OnDestroy {
 
     const lastYear = Math.max(
       Math.ceil(program.noOfSemesters / 2),
-      ...subjects.map(subject => subject.studyYear),
+      ...subjects.map((subject) => subject.studyYear),
     );
 
     return Array.from({ length: lastYear }, (_, index) => {
       const year = index + 1;
-      const yearSubjects = subjects.filter(subject => subject.studyYear === year);
+      const yearSubjects = subjects.filter((subject) => subject.studyYear === year);
 
       return {
         year,
         semesters: [
           {
             label: 'Zimski semestar',
-            subjects: yearSubjects.filter(subject => subject.semester === 'WINTER'),
+            subjects: yearSubjects.filter((subject) => subject.semester === 'WINTER'),
           },
           {
             label: 'Letnji semestar',
-            subjects: yearSubjects.filter(subject => subject.semester === 'SUMMER'),
+            subjects: yearSubjects.filter((subject) => subject.semester === 'SUMMER'),
           },
         ],
       };
@@ -131,7 +142,7 @@ export class Studije implements OnInit, OnDestroy {
     this.pageError.set('');
 
     this.subjectRequest = this.curriculum.getSubjects(program.id).subscribe({
-      next: subjects => this.subjects.set(subjects),
+      next: (subjects) => this.subjects.set(subjects),
       error: () => this.pageError.set('Učitavanje predmeta nije uspelo.'),
     });
   }
@@ -202,10 +213,14 @@ export class Studije implements OnInit, OnDestroy {
 
   saveSubject(): void {
     const teacherId = this.selectedTeacherId;
-    const needsTeacher = this.assignments().length === 0;
+    const needsTeacher = this.leadProfessor() === null;
 
-    if (this.saving() || this.assignmentLoading() || this.assignmentLoadFailed() ||
-      (needsTeacher && teacherId === null)) {
+    if (
+      this.saving() ||
+      this.assignmentLoading() ||
+      this.assignmentLoadFailed() ||
+      (needsTeacher && teacherId === null)
+    ) {
       return;
     }
 
@@ -219,7 +234,7 @@ export class Studije implements OnInit, OnDestroy {
     }
 
     this.curriculum.saveSubject(this.subjectDraft, this.editingId).subscribe({
-      next: subject => {
+      next: (subject) => {
         if (!needsTeacher || teacherId === null) {
           this.finishSave(subject.studyProgram.id);
           return;
@@ -229,8 +244,8 @@ export class Studije implements OnInit, OnDestroy {
         this.firstAssignmentPending.set(true);
 
         // Keep the saved subject visible so the assignment can also be retried after reopening.
-        this.subjects.update(items => [
-          ...items.filter(item => item.id !== subject.id),
+        this.subjects.update((items) => [
+          ...items.filter((item) => item.id !== subject.id),
           subject,
         ]);
 
@@ -252,9 +267,10 @@ export class Studije implements OnInit, OnDestroy {
 
     this.assignmentRequest = forkJoin({
       teachers: this.user.getTeachingStaff(),
-      assignments: subjectId === undefined
-        ? of<TeachingAssignment[]>([])
-        : this.curriculum.getTeachingAssignments(subjectId),
+      assignments:
+        subjectId === undefined
+          ? of<TeachingAssignment[]>([])
+          : this.curriculum.getTeachingAssignments(subjectId),
     }).subscribe({
       next: ({ teachers, assignments }) => {
         this.teachers.set(teachers);
@@ -270,19 +286,22 @@ export class Studije implements OnInit, OnDestroy {
   }
 
   teacherName(id: number): string {
-    const teacher = this.teachers().find(item => item.id === id);
-    return teacher
-      ? `${teacher.user.firstName} ${teacher.user.lastName}`
-      : `Nastavnik #${id}`;
+    const teacher = this.teachers().find((item) => item.id === id);
+    return teacher ? `${teacher.user.firstName} ${teacher.user.lastName}` : `Nastavnik #${id}`;
   }
 
   saveAssignment(): void {
     const subjectId = this.editingId;
     const teacherId = this.selectedTeacherId;
 
-    if (subjectId === null || teacherId === null || this.saving() ||
-      this.assignmentLoading() || this.assignmentLoadFailed() ||
-      this.firstAssignmentPending()) {
+    if (
+      subjectId === null ||
+      teacherId === null ||
+      this.saving() ||
+      this.assignmentLoading() ||
+      this.assignmentLoadFailed() ||
+      this.firstAssignmentPending()
+    ) {
       return;
     }
 
@@ -292,9 +311,11 @@ export class Studije implements OnInit, OnDestroy {
   }
 
   private addAssignment(subjectId: number, teacherId: number, closeOnSuccess: boolean): void {
-    this.curriculum.assignTeacher(subjectId, teacherId, this.assignmentRole).subscribe({
-      next: assignment => {
-        this.assignments.update(items => [...items, assignment]);
+    const role = this.leadProfessor() ? 'TA' : 'PROF';
+
+    this.curriculum.assignTeacher(subjectId, teacherId, role).subscribe({
+      next: (assignment) => {
+        this.assignments.update((items) => [...items, assignment]);
         this.selectedTeacherId = null;
         this.firstAssignmentPending.set(false);
 
@@ -306,15 +327,43 @@ export class Studije implements OnInit, OnDestroy {
       },
       error: () => {
         this.saving.set(false);
-        this.assignmentError.set(this.firstAssignmentPending()
-          ? 'Predmet je sačuvan. Ponovite dodelu nastavnika.'
-          : 'Dodela nastavnika nije uspela.');
+        this.assignmentError.set(
+          this.firstAssignmentPending()
+            ? 'Predmet je sačuvan. Ponovite dodelu nastavnika.'
+            : 'Dodela nastavnika nije uspela.',
+        );
+      },
+    });
+  }
+
+  replaceLeadProfessor(): void {
+    const lead = this.leadProfessor();
+    const subjectId = this.editingId;
+    const teacherId = this.selectedTeacherId;
+    if (!lead || subjectId === null || teacherId === null || this.saving()) {
+      return;
+    }
+
+    this.saving.set(true);
+    this.assignmentError.set('');
+
+    this.curriculum.replaceLeadProfessor(lead.id, subjectId, teacherId).subscribe({
+      next: (updated) => {
+        this.assignments.update((items) =>
+          items.map((item) => (item.id === updated.id ? updated : item)),
+        );
+        this.selectedTeacherId = null;
+        this.saving.set(false);
+      },
+      error: () => {
+        this.saving.set(false);
+        this.assignmentError.set('Zamena glavnog profesora nije uspela.');
       },
     });
   }
 
   removeAssignment(id: number): void {
-    if (this.saving() || this.assignments().length <= 1) {
+    if (this.saving() || this.assignments().length <= 1 || this.leadProfessor()?.id === id) {
       return;
     }
 
@@ -323,7 +372,7 @@ export class Studije implements OnInit, OnDestroy {
 
     this.curriculum.removeTeachingAssignment(id).subscribe({
       next: () => {
-        this.assignments.update(items => items.filter(item => item.id !== id));
+        this.assignments.update((items) => items.filter((item) => item.id !== id));
         this.saving.set(false);
       },
       error: () => {
@@ -332,7 +381,6 @@ export class Studije implements OnInit, OnDestroy {
       },
     });
   }
-
   private openForm(form: 'program' | 'subject'): void {
     this.form.set(form);
     this.formError.set('');
