@@ -273,7 +273,16 @@
                     }
                   </select>
                 </td>
-                <td>{{ leadProfessor() ? roleLabels.TA : roleLabels.PROF }}</td>
+                <td>
+                  @if (leadProfessor()) {
+                    <select name="supportingRole" aria-label="Uloga" [(ngModel)]="supportingRole" [disabled]="saving()">
+                      <option value="TA">Asistent</option>
+                      <option value="DEMO">Demonstrator</option>
+                    </select>
+                  } @else {
+                    {{ roleLabels.PROF }}
+                  }
+                </td>
                 <td>
                   @if (editingId !== null && assignments().length > 0 && !firstAssignmentPending()) {
                     <button

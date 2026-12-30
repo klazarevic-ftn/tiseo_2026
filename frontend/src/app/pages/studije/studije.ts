@@ -40,6 +40,7 @@ export class Studije implements OnInit, OnDestroy {
   selectedTeacherId: number | null = null;
   assignmentRole: 'PROF' | 'TA' = 'PROF';
   roleLabels = { PROF: 'Glavni profesor', TA: 'Asistent', DEMO: 'Demonstrator' };
+  supportingRole: 'TA' | 'DEMO' = 'TA';
 
   leadProfessor = computed(
     () => this.assignments().find((assignment) => assignment.role === 'PROF') ?? null,
@@ -311,7 +312,7 @@ export class Studije implements OnInit, OnDestroy {
   }
 
   private addAssignment(subjectId: number, teacherId: number, closeOnSuccess: boolean): void {
-    const role = this.leadProfessor() ? 'TA' : 'PROF';
+    const role = this.leadProfessor() ? this.supportingRole : 'PROF';
 
     this.curriculum.assignTeacher(subjectId, teacherId, role).subscribe({
       next: (assignment) => {

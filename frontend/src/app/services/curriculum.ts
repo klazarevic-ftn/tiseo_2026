@@ -97,7 +97,7 @@ export class Curriculum {
     });
   }
 
-  assignTeacher(subjectId: number, teachingStaffId: number, role: 'PROF' | 'TA') {
+  assignTeacher(subjectId: number, teachingStaffId: number, role: TeachingAssignment['role']) {
     return this.http.post<TeachingAssignment>('/api/teaching-assignments', {
       subjectId,
       teachingStaffId,
