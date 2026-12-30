@@ -17,6 +17,7 @@ import { finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { Modal } from '../modal/modal';
 import { Grading, type Assessment, type ExamAttemptRow } from '../../services/grading';
 import { Scheduling } from '../../services/scheduling';
+import { TableModule } from 'primeng/table';
 
 interface CourseworkRow {
   assessment: Assessment;
@@ -32,7 +33,7 @@ interface RegisteredAttempt {
 
 @Component({
   selector: 'app-admin-subject-grading',
-  imports: [Modal, DatePipe, FormsModule, ButtonModule, TabsModule],
+  imports: [Modal, DatePipe, FormsModule, ButtonModule, TabsModule, TableModule],
   templateUrl: './admin-subject-grading.html',
 })
 export class AdminSubjectGrading implements OnInit {
@@ -258,6 +259,10 @@ export class AdminSubjectGrading implements OnInit {
         },
         error: () => this.actionError.set('Objavljivanje ocene nije uspelo.'),
       });
+  }
+
+  assessmentLabel(type: Assessment['type']): string {
+    return this.labels[type];
   }
 
   private beginSave(): void {

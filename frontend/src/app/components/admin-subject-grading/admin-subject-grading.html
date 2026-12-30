@@ -11,51 +11,60 @@
 
     <p-tabpanels>
       <p-tabpanel value="obaveze">
-        @if (courseworkLoading()) {
-          <p>Učitavanje obaveza…</p>
-        } @else if (courseworkError()) {
+        @if (courseworkError()) {
           <p role="alert">{{ courseworkError() }}</p>
-        } @else if (coursework().length === 0) {
-          <p>Nema definisanih obaveza.</p>
         } @else {
-          <table>
-            <thead>
-            <tr>
-              <th scope="col">Obaveza</th>
-              <th scope="col">Maksimum</th>
-              <th scope="col">Poeni</th>
-            </tr>
-            </thead>
-            <tbody>
-              @for (row of coursework(); track row.assessment.id) {
-                <tr>
-                  <td>{{ $index + 1 }}. {{ labels[row.assessment.type] }}</td>
-                  <td>{{ row.assessment.maxPoints }}</td>
-                  <td>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      [max]="row.assessment.maxPoints"
-                      [ngModel]="row.points"
-                      (ngModelChange)="editCoursework(row.assessment.id, $event)"
-                      [disabled]="saving()"
-                      [attr.aria-label]="'Poeni za obavezu ' + ($index + 1)"
-                    />
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-
-          <button
-            pButton
-            type="button"
-            [disabled]="saving() || courseworkChanged().length === 0"
-            (click)="saveCoursework()"
+          <p-table
+            [value]="coursework()"
+            [loading]="courseworkLoading()"
+            [showGridlines]="true"
           >
-            Sačuvaj poene
-          </button>
+            <ng-template #header>
+              <tr>
+                <th>Obaveza</th>
+                <th>Maksimalan broj poena</th>
+                <th>Poeni</th>
+              </tr>
+            </ng-template>
+
+            <ng-template #body let-row let-rowIndex="rowIndex">
+              <tr>
+                <td>{{ rowIndex + 1 }}. {{ assessmentLabel(row.assessment.type) }}</td>
+                <td>{{ row.assessment.maxPoints }}</td>
+                <td>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    [max]="row.assessment.maxPoints"
+                    [ngModel]="row.points"
+                    (ngModelChange)="editCoursework(row.assessment.id, $event)"
+                    [disabled]="saving()"
+                    [attr.aria-label]="'Poeni za obavezu ' + (rowIndex + 1)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+              @if (!courseworkLoading()) {
+                <tr><td colspan="3">Nema definisanih obaveza.</td></tr>
+              }
+            </ng-template>
+          </p-table>
+
+          @if (coursework().length > 0) {
+            <div style="display: flex; justify-content: flex-end; margin-top: 0.75rem;">
+              <button
+                pButton
+                type="button"
+                [disabled]="saving() || courseworkChanged().length === 0"
+                (click)="saveCoursework()"
+              >
+                Sačuvaj poene
+              </button>
+            </div>
+          }
         }
       </p-tabpanel>
 
